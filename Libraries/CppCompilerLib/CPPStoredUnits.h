@@ -62,6 +62,7 @@ struct SCPPStoredUnit
 	SCPPStoredCompile*	apsCompiles[CPP_NUM_COMPILES];	//NULL for one that wasn't done.
 	uint64				ulliObject;		//A hash of the object's file.
 	SFileStamp			sListing;		//Its listing's, as the build left it.
+	uint64				ulliListing;	//A hash of its library's copy of its listing (CCPPLibraryUnits), 0 if it has none.
 
 	void				Init(void);
 	void				Kill(void);
@@ -89,6 +90,7 @@ public:
 	void			Kill(void);
 	void			SetDirectory(const char* szDirectory, const char* szMadeWith);
 	bool			HasDirectory(void);
+	const char*		GetMadeWith(void) const;
 	void			MakeDirectory(void);
 
 	bool			Read(void);

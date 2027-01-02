@@ -59,17 +59,14 @@ SCPP65CompiledUnit* CCPPUnitCompiler::GetUnit(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Preprocesses the unit's file, then compiles its tokens (CompileTokens),
-// unless the last build kept what that would give (CCPPUnitSchedule::
-// SetUnitsDirectory): then it waits for its turn to give that (Replay).
+// unless an earlier build kept what that would give (CompileStored).
 // Its errors and warnings go to the unit's (the preprocessor's only the
 // first time).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitCompiler::Compile(void)
 {
-	char*				szConfiguration;
-	SCPPStoredCompile*	psCompile;
-	EIRArrival			eArrival;
+	char*	szConfiguration;
 
 	mpcWorkspace = mpcSchedule->TakeWorkspace();
 	mpsUnit->pcFile->GetTokens()->SetMallocators(mpcWorkspace->GetPreprocessedTokensMallocators());
@@ -92,21 +89,8 @@ void CCPPUnitCompiler::Compile(void)
 	{
 		muiPreprocessWarnings = mpsUnit->szWarnings.Length();
 		mpcSchedule->FindStored(mpsUnit);
-		psCompile = mpcSchedule->StoredCompile(mpsUnit);
-		if (psCompile)
-		{
-			mpsUnit->eStage = CPP65US_Stored;
-			eArrival = mpcSchedule->mcImports.Arrive(mpsUnit->uiTurn, mpsUnit, NULL, &psCompile->sTurn);
-			if (eArrival == IRA_Parked)
-			{
-				return;
-			}
-			if (eArrival == IRA_Turn)
-			{
-				Replay();
-				return;
-			}
-		}
+		CompileStored(false);
+		return;
 	}
 	CompileTokens();
 }
@@ -114,7 +98,30 @@ void CCPPUnitCompiler::Compile(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In the unit's turn: what the last build kept of its compile is used
+// The unit, preprocessed, waits for its turn to give what an earlier build
+// kept of its compile (CCPPUnitSchedule::ArriveStored, which bNext is for),
+// or is compiled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitCompiler::CompileStored(bool bNext)
+{
+	EIRArrival	eArrival;
+
+	eArrival = mpcSchedule->ArriveStored(mpsUnit, CPP65US_Stored, bNext);
+	if (eArrival == IRA_Turn)
+	{
+		Replay();
+	}
+	else if (eArrival == IRA_Stale)
+	{
+		CompileTokens();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In the unit's turn: what an earlier build kept of its compile is used
 // (CCPPUnitSchedule::ReplayCompile), or if it can't be it is compiled now.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -141,6 +148,7 @@ void CCPPUnitCompiler::CompileTokens(void)
 	bool	bResult;
 
 	mpcSchedule->ClearObject(mpsUnit);
+	mpcSchedule->DeleteListing(mpsUnit);
 	bResult = mbResult;
 	if (mpsUnit->pcSpillStore == &mpsUnit->cSpillStore)
 	{
@@ -380,13 +388,14 @@ void CCPPUnitCompiler::Finish(bool bGenerated)
 	mpsUnit->bResult &= bResult;
 	mpsUnit->uiCompiled++;
 	mpsUnit->bHasObject = true;
+	mpsUnit->bNewObject = true;
 	End(true);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The unit has been compiled (bCompiled), or is as the last build compiled it:
+// The unit has been compiled (bCompiled), or is as an earlier build compiled it:
 // what it was given to do that is given back.
 //
 //////////////////////////////////////////////////////////////////////////

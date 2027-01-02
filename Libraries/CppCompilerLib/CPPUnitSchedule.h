@@ -24,6 +24,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/ArrayChars.h"
 #include "BaseLib/ArrayTemplate.h"
 #include "BaseLib/ArrayTemplatePtr.h"
+#include "BaseLib/HashSetString.h"
 #include "BaseLib/Jobs.h"
 #include "BaseLib/Mutex.h"
 #include "BaseLib/ConditionVariable.h"
@@ -35,6 +36,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPBuild.h"
 #include "CPPProgramLinker.h"
 #include "CPPStoredUnits.h"
+#include "CPPLibraryUnits.h"
 
 
 class CProject;
@@ -73,6 +75,15 @@ enum ECPP65UnitStage
 };
 
 
+//Where a compile of a unit that an earlier build did is looked for, in this order.
+enum ECPP65UnitKept
+{
+	CPP65UK_Program,	//What the program's last build kept (SetUnitsDirectory).
+	CPP65UK_Library,	//What its library has, from any program's build (SetLibraryDirectory).
+	CPP65UK_None,		//It is compiled.
+};
+
+
 //A translation unit compiled by CompileUnits: its object, and the functions it calls that no unit had exported
 //when it was compiled (it is compiled again if one is exported later).  What compiling it gives (its errors,
 //warnings and counts) is kept with it until it is added to the builder's, in the units' order.
@@ -97,11 +108,17 @@ struct SCPP65CompiledUnit
 	CCPPCompileStatistics	cStatistics;	//What compiling it was counted and timed in, until it is added to the builder's (FinishUnit).
 	CCPPUnitCompiler*	pcCompiler;		//While it is being compiled.
 	ECPP65UnitStage		eStage;			//While it waits for its turn.
+	CCPPLibraryUnits*	pcLibraryUnits;	//Its library's units, if they are kept (SetLibraryDirectory); NULL if not.
+	bool				bOwnListing;	//No other unit's listing has the same name.
 	SCPPStoredUnit*		psStored;		//With SetUnitsDirectory, what compiling it gave, for the next build...
-	SCPPStoredUnit*		psBefore;		//...and what the last build kept of it, NULL for nothing.  What is used of it is moved to psStored.
+	SCPPStoredUnit*		psBefore;		//...and what the program's last build kept of it, NULL for nothing...
+	SCPPStoredUnit*		psLibrary;		//...and what its library has, once that is looked for.  What is used of either is moved to psStored.
+	bool				bLibraryRead;	//It has been.
+	ECPP65UnitKept		eKept;			//Which of them may be used for the compile it is at.
 	int					iCompile;		//Which compile of it this is (CPP_COMPILE_FIRST, or AGAIN).
-	size				uiCompiled;		//How many times it was compiled, not taken from psBefore.
+	size				uiCompiled;		//How many times it was compiled, not taken from either.
 	bool				bHasObject;		//Its object is there, compiled or read: one to be compiled again isn't read.
+	bool				bNewObject;		//It isn't the one the program's last build kept.
 };
 
 
@@ -115,7 +132,7 @@ struct SCPP65UnitReport
 	CChars	szErrors;
 	CChars	szWarnings;
 	bool	bAgain;		//A unit compiled a second time; it was reported the first time too.
-	bool	bCompiled;	//False if it wasn't: an earlier build's was used (SetUnitsDirectory).
+	bool	bCompiled;	//False if it wasn't: an earlier build's was used (SetUnitsDirectory, SetLibraryDirectory).
 };
 
 
@@ -131,8 +148,9 @@ typedef CArrayTemplate<SCPP65UnitReport>	CArrayCPP65UnitReports;
 //order at the end.  A unit that called one of those functions before it was exported is compiled again after them
 //all, in another turn.  With a folder to keep them in (SetUnitsDirectory) the units' objects are kept for the next build,
 //with what each took from the imports and gave them: one that hasn't changed, and would take the same, isn't compiled but
-//gives the same in its turn (CIRImports::Replay), and its object is read.  Each unit is compiled by a CCPPUnitCompiler,
-//with a workspace from those the units share.
+//gives the same in its turn (CIRImports::Replay), and its object is read.  A library's units are kept beside the library
+//too (SetLibraryDirectory), for the first build of another program that has it.  Each unit is compiled by a
+//CCPPUnitCompiler, with a workspace from those the units share.
 class CCPPUnitSchedule
 {
 friend class CCPPUnitCompiler;
@@ -163,7 +181,9 @@ protected:
 	//noinspection LockConsistency: read before the units' threads start, and changed again once they have finished; each takes its own unit.
 	CCPPStoredUnits					mcStored;				//What the last build kept of the units, and then what this one keeps (SetUnitsDirectory).
 	//noinspection LockConsistency: set before the units' threads start, and not changed while they run.
-	bool							mbReadStored;			//What the last build kept is used.
+	bool							mbReadStored;			//What earlier builds kept is used.
+	//noinspection LockConsistency: as mcStored.
+	CArrayCPPLibraryUnits			mapcLibraryUnits;		//The libraries whose units are kept for every program (SetLibraryDirectory).
 	size							muiCompiles;			//Times a unit was compiled...
 	size							muiReused;				//...and units that weren't at all.
 	bool							mbUnitReports;			//Each unit is reported as it finishes (SetUnitReports).
@@ -180,6 +200,7 @@ public:
 	static void				KillUnitReports(CArrayCPP65UnitReports* pasReports);
 	bool					SetSpillDirectory(const char* szDirectory, lsize uiCacheSize);
 	void					SetUnitsDirectory(const char* szDirectory, const char* szMadeWith, bool bRead = true);
+	void					SetLibraryDirectory(const char* szLibrary, const char* szDirectory);
 	void					SetForceImportsMissed(bool bForce);
 	size					NumLazySkipped(void) const;
 	size					NumLazyLoaded(void) const;
@@ -215,15 +236,27 @@ protected:
 	bool					KeepsUnits(void);
 	void					DeleteOtherListings(void);
 	void					UnitName(CTranslationUnit* pcFile, CChars* pszDest);
+	void					FindSameListings(CHashSetString<>* pcSame);
+	void					OpenLibraryUnits(void);
+	CCPPLibraryUnits*		FindLibraryUnits(CLibrary* pcLibrary);
+	uint64					OptionsKey(CLibrary* pcLibrary);
+	uint64					LibraryKey(CLibrary* pcLibrary);
 	uint64					UnitKey(SCPP65CompiledUnit* psUnit);
 	void					FindStored(SCPP65CompiledUnit* psUnit);
+	EIRArrival				ArriveStored(SCPP65CompiledUnit* psUnit, ECPP65UnitStage eStage, bool bNext);
+	SCPPStoredUnit*			KeptUnit(SCPP65CompiledUnit* psUnit);
 	SCPPStoredCompile*		StoredCompile(SCPP65CompiledUnit* psUnit);
+	SCPPStoredCompile*		NextStoredCompile(SCPP65CompiledUnit* psUnit);
+	SCPPStoredCompile*		ReadStoredCompile(SCPP65CompiledUnit* psUnit);
+	bool					ReadKept(SCPP65CompiledUnit* psUnit, SCPPStoredUnit* psKept);
 	SCPPStoredCompile*		PutCompile(SCPP65CompiledUnit* psUnit);
 	bool					ReplayCompile(SCPP65CompiledUnit* psUnit);
+	void					CompileStoredAgain(SCPP65CompiledUnit* psUnit, bool bNext);
 	void					ReplayAgain(SCPP65CompiledUnit* psUnit);
 	static void				ClearObject(SCPP65CompiledUnit* psUnit);
 	bool					IsListingAsStored(SCPP65CompiledUnit* psUnit);
 	void					ReadListingStamp(SCPP65CompiledUnit* psUnit, SFileStamp* psDest);
+	void					DeleteListing(SCPP65CompiledUnit* psUnit);
 	static void				ForgetStored(SCPPStoredUnit** ppsStored);
 	bool					CompileReplayed(CArrayCPP65CompiledUnits* papsUnits, CJobs* pcJobs, size uiMaxCompiling);
 	void					WriteStored(CArrayCPP65CompiledUnits* papsUnits, CJobs* pcJobs, size uiMaxCompiling);

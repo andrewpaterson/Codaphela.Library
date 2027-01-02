@@ -55,6 +55,7 @@ protected:
 public:
 	void	Init(CCPPUnitSchedule* pcSchedule, SCPP65CompiledUnit* psUnit, bool bFirst);
 	void	Compile(void);
+	void	CompileStored(bool bNext);
 	void	CompileTokens(void);
 	void	Replay(void);
 	void	Continue(void);

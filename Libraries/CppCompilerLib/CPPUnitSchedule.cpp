@@ -60,6 +60,7 @@ void CCPPUnitSchedule::Init(CCPPBuild* pcBuild, CCPPProgramLinker* pcProgram, CP
 	muiCompiledAgain = 0;
 	mcStored.Init();
 	mbReadStored = false;
+	mapcLibraryUnits.Init();
 	muiCompiles = 0;
 	muiReused = 0;
 	mapcWorkspaces.Init();
@@ -75,6 +76,8 @@ void CCPPUnitSchedule::Init(CCPPBuild* pcBuild, CCPPProgramLinker* pcProgram, CP
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::Kill(void)
 {
+	size	ui;
+
 	if (mpcSpillStore == &mcIndexTreeSpillStore)
 	{
 		mcIndexTreeSpillStore.Kill();
@@ -86,6 +89,12 @@ void CCPPUnitSchedule::Kill(void)
 	mcCompilingMutex.Kill();
 	mcMemorySpillStore.Kill();
 	mcHeaderIndex.Kill();
+	for (ui = 0; ui < mapcLibraryUnits.NumElements(); ui++)
+	{
+		mapcLibraryUnits.GetPtr(ui)->Kill();
+		free(mapcLibraryUnits.GetPtr(ui));
+	}
+	mapcLibraryUnits.Kill();
 	mcStored.Kill();
 	mcImports.Kill();
 }
@@ -244,7 +253,8 @@ size CCPPUnitSchedule::NumCompiledAgain(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // How many times a unit was compiled, the first time or again: none that
-// was as an earlier build compiled it (SetUnitsDirectory).
+// was as an earlier build compiled it (SetUnitsDirectory,
+// SetLibraryDirectory).
 //
 //////////////////////////////////////////////////////////////////////////
 size CCPPUnitSchedule::NumCompiles(void) const
@@ -256,7 +266,7 @@ size CCPPUnitSchedule::NumCompiles(void) const
 //////////////////////////////////////////////////////////////////////////
 //
 // How many units weren't compiled at all, their objects being an earlier
-// build's (SetUnitsDirectory).
+// build's (SetUnitsDirectory, SetLibraryDirectory).
 //
 //////////////////////////////////////////////////////////////////////////
 size CCPPUnitSchedule::NumReused(void) const
@@ -281,6 +291,29 @@ void CCPPUnitSchedule::SetUnitsDirectory(const char* szDirectory, const char* sz
 {
 	mcStored.SetDirectory((szDirectory && !StrEmpty(szMadeWith)) ? szDirectory : "", szMadeWith ? szMadeWith : "");
 	mbReadStored = bRead;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With SetUnitsDirectory, the units of the library szLibrary are kept in the
+// folder szDirectory too, for every program that has the library
+// (CCPPLibraryUnits).  A unit there is used if compiling it in this program
+// would give the same code, as one from the program's last build is, so what
+// is built is the same.  Not for a program compiled with a profile of its
+// own: its units are only its own.  The folder is emptied by a build with
+// another szMadeWith, so it is for what always has the same one: programs
+// that may take turns, as hcp65build and the IDE, each have their own.  Set
+// it before compiling.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitSchedule::SetLibraryDirectory(const char* szLibrary, const char* szDirectory)
+{
+	CCPPLibraryUnits*	pcUnits;
+
+	pcUnits = NewMalloc<CCPPLibraryUnits>();
+	pcUnits->Init(szLibrary, szDirectory);
+	mapcLibraryUnits.Add(pcUnits);
 }
 
 
@@ -398,6 +431,7 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 	size						ui;
 	bool						bResult;
 	CFileUtil					cFileUtil;
+	CHashSetString<>			cSameListings;
 
 	if (uiUnits == 0)
 	{
@@ -413,11 +447,17 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 	mpcUnitJobs = pcJobs;
 	uiMaxCompiling = (size)pcJobs->NumThreads() * 2;
 	mcImports.ResetTurns();
+	if (KeepsUnits())
+	{
+		OpenLibraryUnits();
+	}
 	if (ReusesUnits())
 	{
 		mcStored.Read();
 		DeleteOtherListings();
 	}
+	cSameListings.Init();
+	FindSameListings(&cSameListings);
 	bResult = true;
 	uiTurn = 0;
 	apsUnits.Init();
@@ -430,11 +470,14 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 		}
 		psUnit = NewMalloc<SCPP65CompiledUnit>();
 		StartUnit(psUnit, pcFile, uiTurn, mpcSpillStore != &mcIndexTreeSpillStore);
+		psUnit->bOwnListing = !cSameListings.HasKey(pcFile->ShortName());
+		psUnit->pcLibraryUnits = (KeepsUnits() && psUnit->bOwnListing) ? FindLibraryUnits(pcFile->GetLibrary()) : NULL;
 		uiTurn++;
 		apsUnits.Add(psUnit);
 		psUnit->pcObject = mpcProgram->AddUnitObject(psUnit->pcFile);
 		RunUnit(pcJobs, CompileUnitJob, psUnit, uiMaxCompiling);
 	}
+	cSameListings.Kill();
 	pcJobs->Wait();
 	for (ui = 0; ui < apsUnits.NumElements(); ui++)
 	{
@@ -468,6 +511,7 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 				uiTurn++;
 				psUnit->bResult = true;
 				psUnit->iCompile = CPP_COMPILE_AGAIN;
+				psUnit->eKept = CPP65UK_Program;
 				RunUnit(pcJobs, CompileUnitAgainJob, psUnit, uiMaxCompiling);
 			}
 		}
@@ -509,6 +553,7 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 		psUnit->aszMissing.Kill();
 		psUnit->szWarnings.Kill();
 		psUnit->szErrors.Kill();
+		ForgetStored(&psUnit->psLibrary);
 		ForgetStored(&psUnit->psBefore);
 		ForgetStored(&psUnit->psStored);
 		free(psUnit);
@@ -584,11 +629,17 @@ void CCPPUnitSchedule::StartUnit(SCPP65CompiledUnit* psUnit, CTranslationUnit* p
 	psUnit->cStatistics.SetTimes(mpcStatistics->IsTimed());
 	psUnit->pcCompiler = NULL;
 	psUnit->eStage = CPP65US_Generating;
+	psUnit->pcLibraryUnits = NULL;
+	psUnit->bOwnListing = true;
 	psUnit->psStored = NULL;
 	psUnit->psBefore = NULL;
+	psUnit->psLibrary = NULL;
+	psUnit->bLibraryRead = false;
+	psUnit->eKept = CPP65UK_Program;
 	psUnit->iCompile = CPP_COMPILE_FIRST;
 	psUnit->uiCompiled = 0;
 	psUnit->bHasObject = false;
+	psUnit->bNewObject = false;
 }
 
 
@@ -606,7 +657,8 @@ bool CCPPUnitSchedule::KeepsUnits(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether units an earlier build compiled may be used (SetUnitsDirectory),
+// Whether units an earlier build compiled may be used (SetUnitsDirectory,
+// SetLibraryDirectory),
 // and their listings with them: who set the listings' directory then leaves
 // what is in it, where it would have emptied it, as what is no such unit's
 // is deleted (DeleteOtherListings).
@@ -671,35 +723,144 @@ void CCPPUnitSchedule::UnitName(CTranslationUnit* pcFile, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A hash of what decides how psUnit, preprocessed, is compiled, but for the
-// functions exported before its turn: its tokens, and every option of the
-// build its generator is given (CCPPUnitCompiler::InitGenerator).  The
-// options are hashed as the bytes they are, so one added to them can't be
-// left out; a byte between two of them that differs only costs a compile.
+// The names two or more of the project's units have, without their
+// directories: such units write the same listing, the last over the
+// others'.
 //
 //////////////////////////////////////////////////////////////////////////
-uint64 CCPPUnitSchedule::UnitKey(SCPP65CompiledUnit* psUnit)
+void CCPPUnitSchedule::FindSameListings(CHashSetString<>* pcSame)
+{
+	CTranslationUnit*	pcFile;
+	SProcessIter		sIter;
+	CHashSetString<>	cNames;
+
+	cNames.Init();
+	for (pcFile = mpcProject->Start(&sIter, (char*)mpcBuild->GetTarget()->GetConfigurationName()); pcFile; pcFile = mpcProject->Iterate(&sIter))
+	{
+		if (cNames.HasKey(pcFile->ShortName()))
+		{
+			pcSame->FindOrAddIndex(pcFile->ShortName());
+		}
+		cNames.FindOrAddIndex(pcFile->ShortName());
+	}
+	cNames.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The libraries' units kept for every program, for how this build compiles
+// each library.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitSchedule::OpenLibraryUnits(void)
+{
+	CTranslationUnit*	pcFile;
+	CCPPLibraryUnits*	pcUnits;
+	CLibrary*			pcLast;
+	SProcessIter		sIter;
+
+	pcLast = NULL;
+	for (pcFile = mpcProject->Start(&sIter, (char*)mpcBuild->GetTarget()->GetConfigurationName()); pcFile; pcFile = mpcProject->Iterate(&sIter))
+	{
+		pcUnits = (pcFile->GetLibrary() != pcLast) ? FindLibraryUnits(pcFile->GetLibrary()) : NULL;
+		pcLast = pcFile->GetLibrary();
+		if (pcUnits)
+		{
+			pcUnits->SetOptions(LibraryKey(pcLast), mcStored.GetMadeWith());
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if pcLibrary's aren't kept (SetLibraryDirectory).
+//
+//////////////////////////////////////////////////////////////////////////
+CCPPLibraryUnits* CCPPUnitSchedule::FindLibraryUnits(CLibrary* pcLibrary)
+{
+	size	ui;
+
+	for (ui = 0; ui < mapcLibraryUnits.NumElements(); ui++)
+	{
+		if (mapcLibraryUnits.GetPtr(ui)->IsOf(pcLibrary))
+		{
+			return mapcLibraryUnits.GetPtr(ui);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of how pcLibrary's units are compiled, but for its defines: every
+// option of the build their generators are given (CCPPUnitCompiler::
+// InitGenerator).  The options are hashed as the bytes they are, so one
+// added to them can't be left out; a byte between two of them that differs
+// only costs a compile.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CCPPUnitSchedule::OptionsKey(CLibrary* pcLibrary)
 {
 	uint64		ulliHash;
 	const char*	szTarget;
 
 	szTarget = mpcBuild->GetTarget()->GetConfigurationName();
-	ulliHash = psUnit->pcFile->GetTokens()->GetHash();
-	ulliHash = FNVHash64(szTarget, strlen(szTarget), ulliHash);
-	ulliHash = FNVHash64(mpcBuild->LibraryOptions(psUnit->pcFile->GetLibrary()), sizeof(CCPPCompileOptions), ulliHash);
+	ulliHash = FNVHash64(szTarget, strlen(szTarget));
+	ulliHash = FNVHash64(mpcBuild->LibraryOptions(pcLibrary), sizeof(CCPPCompileOptions), ulliHash);
 	ulliHash = FNVMix64(ulliHash, mpcBuild->HasListingDirectory() ? 1 : 0);
 	ulliHash = FNVMix64(ulliHash, mpcBuild->HasLayouts() ? 1 : 0);
 	ulliHash = FNVMix64(ulliHash, mpcBuild->HasLineTable() ? 1 : 0);
 	ulliHash = FNVMix64(ulliHash, mpcBuild->HasLazyHeaders() ? 1 : 0);
-	ulliHash = FNVMix64(ulliHash, (mpcBuild->HasNoFloats() && (mpcProgram->GetLinkLibrary(psUnit->pcFile->GetLibrary()) == NULL)) ? 1 : 0);
+	ulliHash = FNVMix64(ulliHash, (mpcBuild->HasNoFloats() && (mpcProgram->GetLinkLibrary(pcLibrary) == NULL)) ? 1 : 0);
 	return ulliHash;
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
+// A hash of how pcLibrary's units are compiled, its defines too: programs
+// with another keep other units of it (CCPPLibraryUnits::SetOptions).
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CCPPUnitSchedule::LibraryKey(CLibrary* pcLibrary)
+{
+	CConfig*	pcConfig;
+	CChars*		pszDefine;
+	uint64		ulliHash;
+	size		ui;
+
+	ulliHash = OptionsKey(pcLibrary);
+	pcConfig = pcLibrary->GetConfig((char*)mpcBuild->GetTarget()->GetConfigurationName());
+	for (ui = 0; pcConfig && (ui < pcConfig->maszDefines.NumElements()); ui++)
+	{
+		//With its end, so that two of them aren't the same as one.
+		pszDefine = pcConfig->maszDefines.Get(ui);
+		ulliHash = FNVHash64(pszDefine->Text(), pszDefine->Length() + 1, ulliHash);
+	}
+	return ulliHash;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of what decides how psUnit, preprocessed, is compiled, but for the
+// functions exported before its turn: its tokens, and how its library is
+// compiled (its defines are in the tokens).
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CCPPUnitSchedule::UnitKey(SCPP65CompiledUnit* psUnit)
+{
+	return FNVMix64(OptionsKey(psUnit->pcFile->GetLibrary()), psUnit->pcFile->GetTokens()->GetHash());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // psUnit, preprocessed: what is kept of it in this build is begun, and what
-// the last one kept of it found.
+// the program's last one kept of it found.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::FindStored(SCPP65CompiledUnit* psUnit)
@@ -714,31 +875,154 @@ void CCPPUnitSchedule::FindStored(SCPP65CompiledUnit* psUnit)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// What the last build kept of the compile psUnit is at (iCompile), if it
+// If an earlier build did the compile psUnit is at, and it may give the same
+// in this one, psUnit arrives at its turn to give that: in it
+// (IRA_Turn) what was kept is used if it still can be (ReplayCompile), and
+// before it (IRA_Parked) the unit waits, at eStage.  IRA_Stale if it is to be
+// compiled.  With bNext what it waited for isn't what it would give
+// now, and only what is kept elsewhere is looked at.
+//
+//////////////////////////////////////////////////////////////////////////
+EIRArrival CCPPUnitSchedule::ArriveStored(SCPP65CompiledUnit* psUnit, ECPP65UnitStage eStage, bool bNext)
+{
+	SCPPStoredCompile*	psCompile;
+	EIRArrival			eArrival;
+
+	psCompile = bNext ? NextStoredCompile(psUnit) : StoredCompile(psUnit);
+	while (psCompile)
+	{
+		psUnit->eStage = eStage;
+		eArrival = mcImports.Arrive(psUnit->uiTurn, psUnit, NULL, &psCompile->sTurn);
+		if (eArrival != IRA_Stale)
+		{
+			//Parked, it may be another thread's already.
+			return eArrival;
+		}
+		psCompile = NextStoredCompile(psUnit);
+	}
+	return IRA_Stale;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What is kept of psUnit where it is being looked for (eKept), NULL for
+// nothing.  Its library's is read the first time.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPStoredUnit* CCPPUnitSchedule::KeptUnit(SCPP65CompiledUnit* psUnit)
+{
+	if (psUnit->eKept == CPP65UK_Program)
+	{
+		return psUnit->psBefore;
+	}
+	if (psUnit->eKept == CPP65UK_None)
+	{
+		return NULL;
+	}
+	if (!psUnit->bLibraryRead)
+	{
+		psUnit->bLibraryRead = true;
+		if (psUnit->pcLibraryUnits && mbReadStored)
+		{
+			psUnit->psLibrary = psUnit->pcLibraryUnits->Read(psUnit->psStored->szName.Text(), psUnit->psStored->ulliKey);
+		}
+	}
+	return psUnit->psLibrary;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What an earlier build kept of the compile psUnit is at (iCompile), if it
 // would give that again should it find in the imports what it did then
-// (CIRImports::IsAsFound); NULL if not.  The object is that of the unit's
-// last compile: if that is this one it is read, as whether it can be is
-// best known before the unit's turn.
+// (CIRImports::IsAsFound); NULL if none did.
 //
 //////////////////////////////////////////////////////////////////////////
 SCPPStoredCompile* CCPPUnitSchedule::StoredCompile(SCPP65CompiledUnit* psUnit)
 {
-	SCPPStoredUnit*	psBefore;
+	SCPPStoredCompile*	psCompile;
 
-	psBefore = psUnit->psBefore;
-	if (!psBefore || (psBefore->ulliKey != psUnit->psStored->ulliKey) || !psBefore->apsCompiles[psUnit->iCompile])
+	psCompile = ReadStoredCompile(psUnit);
+	return psCompile ? psCompile : NextStoredCompile(psUnit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// As StoredCompile, but only what is kept in the places after the one that
+// was looked in last.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPStoredCompile* CCPPUnitSchedule::NextStoredCompile(SCPP65CompiledUnit* psUnit)
+{
+	SCPPStoredCompile*	psCompile;
+
+	psCompile = NULL;
+	while (!psCompile && (psUnit->eKept != CPP65UK_None))
+	{
+		psUnit->eKept = (ECPP65UnitKept)(psUnit->eKept + 1);
+		psCompile = ReadStoredCompile(psUnit);
+	}
+	return psCompile;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The compile psUnit is at, where it is being looked for, NULL if it isn't
+// there or is of other source.  The object is that of the unit's last
+// compile: if that is this one it is read, as whether it can be is best
+// known before the unit's turn.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPPStoredCompile* CCPPUnitSchedule::ReadStoredCompile(SCPP65CompiledUnit* psUnit)
+{
+	SCPPStoredUnit*	psKept;
+
+	psKept = KeptUnit(psUnit);
+	if (!psKept || (psKept->ulliKey != psUnit->psStored->ulliKey) || !psKept->apsCompiles[psUnit->iCompile])
 	{
 		return NULL;
 	}
-	if ((psUnit->iCompile == CPP_COMPILE_AGAIN) || !psBefore->apsCompiles[CPP_COMPILE_AGAIN])
+	if (((psUnit->iCompile == CPP_COMPILE_AGAIN) || !psKept->apsCompiles[CPP_COMPILE_AGAIN]) && !ReadKept(psUnit, psKept))
 	{
-		ClearObject(psUnit);
-		if (!IsListingAsStored(psUnit) || !mcStored.ReadObject(psBefore, psUnit->pcObject))
-		{
-			return NULL;
-		}
+		return NULL;
 	}
-	return psBefore->apsCompiles[psUnit->iCompile];
+	return psKept->apsCompiles[psUnit->iCompile];
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The unit's object, as psKept has it, and its listing where the program's
+// are: one the program's last build kept is there already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPUnitSchedule::ReadKept(SCPP65CompiledUnit* psUnit, SCPPStoredUnit* psKept)
+{
+	CChars	szListing;
+	bool	bResult;
+
+	ClearObject(psUnit);
+	if (psUnit->eKept == CPP65UK_Program)
+	{
+		return IsListingAsStored(psUnit) && mcStored.ReadObject(psKept, psUnit->pcObject);
+	}
+	if (!psUnit->pcLibraryUnits->ReadObject(psKept, psUnit->pcObject))
+	{
+		return false;
+	}
+	bResult = true;
+	if (mpcBuild->HasListingDirectory())
+	{
+		DeleteListing(psUnit);
+		szListing.Init();
+		mpcBuild->ListingName(psUnit->pcFile->ShortName(), &szListing);
+		bResult = psUnit->pcLibraryUnits->ReadListing(psKept, szListing.Text());
+		szListing.Kill();
+	}
+	return bResult;
 }
 
 
@@ -768,37 +1052,49 @@ SCPPStoredCompile* CCPPUnitSchedule::PutCompile(SCPP65CompiledUnit* psUnit)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In psUnit's turn: gives the units after it, and the unit, what the last
+// In psUnit's turn: gives the units after it, and the unit, what an earlier
 // build kept of its compile (StoredCompile), and ends its turn.  False, with
-// nothing done, if it would find something else in the imports now: it must
-// be compiled.
+// nothing done, if compiled now it would find something else in the imports
+// than in any of those: it must be compiled.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPUnitSchedule::ReplayCompile(SCPP65CompiledUnit* psUnit)
 {
+	SCPPStoredUnit*		psKept;
 	SCPPStoredCompile*	psCompile;
 	size				ui;
 
-	psCompile = psUnit->psBefore->apsCompiles[psUnit->iCompile];
-	if (!mcImports.IsAsFound(&psCompile->sTurn))
+	psCompile = KeptUnit(psUnit)->apsCompiles[psUnit->iCompile];
+	while (!mcImports.IsAsFound(&psCompile->sTurn))
 	{
-		return false;
+		psCompile = NextStoredCompile(psUnit);
+		if (!psCompile)
+		{
+			return false;
+		}
+	}
+	psKept = KeptUnit(psUnit);
+	if ((psKept != psUnit->psBefore) && psUnit->psBefore && psUnit->psBefore->apsCompiles[psUnit->iCompile])
+	{
+		//It may give something else than in the program's last build, which units waiting for their turns took.
+		mcImports.Record(&psCompile->sTurn, &psUnit->psBefore->apsCompiles[psUnit->iCompile]->sTurn);
 	}
 	if (!mcImports.Replay(&psCompile->sTurn))
 	{
 		psUnit->szErrors.Append(psUnit->pcFile->ShortName());
-		psUnit->szErrors.Append(": the functions kept from the last build could not be read back (rebuild all)");
+		psUnit->szErrors.Append(": the functions kept from an earlier build could not be read back (rebuild all)");
 		psUnit->szErrors.AppendNewLine();
 		psUnit->bResult = false;
 	}
 	mcImports.EndTurn(psUnit->uiTurn);
 
-	psUnit->bHasObject = (psUnit->iCompile == CPP_COMPILE_AGAIN) || !psUnit->psBefore->apsCompiles[CPP_COMPILE_AGAIN];
-	psUnit->psStored->TakeCompile(psUnit->psBefore, psUnit->iCompile);
+	psUnit->bHasObject = (psUnit->iCompile == CPP_COMPILE_AGAIN) || !psKept->apsCompiles[CPP_COMPILE_AGAIN];
+	psUnit->bNewObject = psKept != psUnit->psBefore;
+	psUnit->psStored->TakeCompile(psKept, psUnit->iCompile);
 	if (psUnit->iCompile == CPP_COMPILE_FIRST)
 	{
 		psUnit->aszMissing.Copy(&psCompile->aszMissing);
-		psUnit->szWarnings.Append(psUnit->psBefore->szWarnings);
+		psUnit->szWarnings.Append(psKept->szWarnings);
 	}
 	for (ui = 0; ui < psCompile->aszTested.NumElements(); ui++)
 	{
@@ -857,6 +1153,31 @@ void CCPPUnitSchedule::ReadListingStamp(SCPP65CompiledUnit* psUnit, SFileStamp* 
 		ReadFileStamp(szPath.Text(), psDest);
 		szPath.Kill();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before the unit is compiled, or its listing copied from its library: the
+// last build's listing of it is deleted, as it may have none now.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitSchedule::DeleteListing(SCPP65CompiledUnit* psUnit)
+{
+	CFileUtil	cFileUtil;
+	CChars		szPath;
+
+	if (!ReusesUnits() || !mpcBuild->HasListingDirectory() || !psUnit->bOwnListing)
+	{
+		return;
+	}
+	szPath.Init();
+	mpcBuild->ListingName(psUnit->pcFile->ShortName(), &szPath);
+	if (cFileUtil.Exists(szPath.Text()))
+	{
+		cFileUtil.Delete(szPath.Text());
+	}
+	szPath.Kill();
 }
 
 
@@ -988,21 +1309,33 @@ void CCPPUnitSchedule::FinishReplayTurn(SCPP65CompiledUnit* psUnit)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Keeps the units for the next build: writes the objects of those compiled,
-// several at once, then the index of them all.  What can't be written is only
-// a slower build.
+// Keeps the units for the next build: writes the objects that are new to
+// the program, several at once, then the index of them all; and those
+// compiled to their libraries' folders (WriteObjectJob).  What can't be
+// written is only a slower build.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::WriteStored(CArrayCPP65CompiledUnits* papsUnits, CJobs* pcJobs, size uiMaxCompiling)
 {
 	SCPP65CompiledUnit*	psUnit;
+	CCPPLibraryUnits*	pcLast;
 	size				ui;
 
 	mcStored.MakeDirectory();
+	pcLast = NULL;
 	for (ui = 0; ui < papsUnits->NumElements(); ui++)
 	{
 		psUnit = *papsUnits->Get(ui);
-		if (psUnit->uiCompiled != 0)
+		if ((psUnit->uiCompiled != 0) && psUnit->pcLibraryUnits && (psUnit->pcLibraryUnits != pcLast))
+		{
+			pcLast = psUnit->pcLibraryUnits;
+			pcLast->MakeDirectory();
+		}
+	}
+	for (ui = 0; ui < papsUnits->NumElements(); ui++)
+	{
+		psUnit = *papsUnits->Get(ui);
+		if (psUnit->bNewObject || (psUnit->uiCompiled != 0))
 		{
 			RunUnit(pcJobs, WriteObjectJob, psUnit, uiMaxCompiling);
 		}
@@ -1030,23 +1363,39 @@ void CCPPUnitSchedule::WriteStored(CArrayCPP65CompiledUnits* papsUnits, CJobs* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A job: writes the unit's object for the next build.  One that can't be
-// isn't kept.
+// A job: writes the unit's object for the next build, and if it was compiled
+// in this one, the unit for the other programs that have its library.  One
+// whose object can't be written isn't kept.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::WriteObjectJob(void* pvUnit)
 {
 	SCPP65CompiledUnit*	psUnit;
+	CCPPUnitSchedule*	pcSchedule;
 	CArrayUint8			acObject;
+	CChars				szListing;
+	bool				bListing;
 
 	psUnit = (SCPP65CompiledUnit*)pvUnit;
+	pcSchedule = psUnit->pcSchedule;
 	acObject.Init();
-	if (!psUnit->pcObject->WriteBytes(&acObject) || !psUnit->pcSchedule->mcStored.WriteObject(psUnit->psStored, &acObject))
+	if (!psUnit->pcObject->WriteBytes(&acObject) || !pcSchedule->mcStored.WriteObject(psUnit->psStored, &acObject))
 	{
 		ForgetStored(&psUnit->psStored);
 	}
+	else if (psUnit->pcLibraryUnits && (psUnit->uiCompiled != 0))
+	{
+		szListing.Init();
+		bListing = pcSchedule->mpcBuild->HasListingDirectory();
+		if (bListing)
+		{
+			pcSchedule->mpcBuild->ListingName(psUnit->pcFile->ShortName(), &szListing);
+		}
+		psUnit->pcLibraryUnits->Write(psUnit->psStored, &acObject, bListing ? szListing.Text() : NULL);
+		szListing.Kill();
+	}
 	acObject.Kill();
-	psUnit->pcSchedule->UnitFinished();
+	pcSchedule->UnitFinished();
 }
 
 
@@ -1151,15 +1500,12 @@ void CCPPUnitSchedule::CompileUnitAgainJob(void* pvUnit)
 // calls only functions that weren't exported after the first pass, it
 // decides in its turn, when the units before it have exported theirs
 // (DecideAgain; till then it waits without a thread, CIRImports::Arrive).
-// If the last build compiled it again too, and that would give the same, it
+// If an earlier build compiled it again too, and that would give the same, it
 // waits for its turn to give that (ReplayAgain).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::CompileUnitAgain(SCPP65CompiledUnit* psUnit)
 {
-	SCPPStoredCompile*	psCompile;
-	EIRArrival			eArrival;
-
 	if (psUnit->eAgain == CPP65CA_IfExported)
 	{
 		psUnit->eStage = CPP65US_Deciding;
@@ -1170,22 +1516,29 @@ void CCPPUnitSchedule::CompileUnitAgain(SCPP65CompiledUnit* psUnit)
 		return;
 	}
 
-	psCompile = StoredCompile(psUnit);
-	if (psCompile)
+	CompileStoredAgain(psUnit, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// psUnit, which is compiled again, waits for its turn to give what an earlier
+// build kept of that (ArriveStored, which bNext is for), or is compiled.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitSchedule::CompileStoredAgain(SCPP65CompiledUnit* psUnit, bool bNext)
+{
+	EIRArrival	eArrival;
+
+	eArrival = ArriveStored(psUnit, CPP65US_StoredAgain, bNext);
+	if (eArrival == IRA_Turn)
 	{
-		psUnit->eStage = CPP65US_StoredAgain;
-		eArrival = mcImports.Arrive(psUnit->uiTurn, psUnit, NULL, &psCompile->sTurn);
-		if (eArrival == IRA_Parked)
-		{
-			return;
-		}
-		if (eArrival == IRA_Turn)
-		{
-			ReplayAgain(psUnit);
-			return;
-		}
+		ReplayAgain(psUnit);
 	}
-	CompileUnit(psUnit, false);
+	else if (eArrival == IRA_Stale)
+	{
+		CompileUnit(psUnit, false);
+	}
 }
 
 
@@ -1375,8 +1728,9 @@ void CCPPUnitSchedule::ResumeUnitJob(void* pvUnit)
 //////////////////////////////////////////////////////////////////////////
 //
 // A job: the unit is generated again before its turn (CCPPUnitCompiler::
-// Restart), or compiled, as what the last build kept of it is no longer what
-// it would give (CIRImports::ResumeChanged).
+// Restart), or what the last build kept of it is no longer what it would
+// give (CIRImports::ResumeChanged), and it is compiled unless its library
+// has it.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::RestartUnitJob(void* pvUnit)
@@ -1386,11 +1740,11 @@ void CCPPUnitSchedule::RestartUnitJob(void* pvUnit)
 	psUnit = (SCPP65CompiledUnit*)pvUnit;
 	if (psUnit->eStage == CPP65US_Stored)
 	{
-		psUnit->pcCompiler->CompileTokens();
+		psUnit->pcCompiler->CompileStored(true);
 	}
 	else if (psUnit->eStage == CPP65US_StoredAgain)
 	{
-		psUnit->pcSchedule->CompileUnit(psUnit, false);
+		psUnit->pcSchedule->CompileStoredAgain(psUnit, true);
 	}
 	else
 	{

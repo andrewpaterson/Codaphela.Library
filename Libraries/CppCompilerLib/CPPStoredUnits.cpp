@@ -26,7 +26,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 
 //Changed when what the index has, or what it means, changes.
-#define CPP_STORED_UNITS_MAGIC		"CPPStoredUnits 2"
+#define CPP_STORED_UNITS_MAGIC		"CPPStoredUnits 3"
 #define CPP_STORED_UNITS_INDEX		"Units"
 
 
@@ -105,6 +105,7 @@ void SCPPStoredUnit::Init(void)
 	}
 	ulliObject = 0;
 	sListing.Init();
+	ulliListing = 0;
 }
 
 
@@ -172,7 +173,7 @@ bool SCPPStoredUnit::Write(CFileWriter* pcFile)
 	bool	bResult;
 
 	bResult = szName.WriteString(pcFile) && pcFile->WriteInt64(ulliKey) && szWarnings.WriteString(pcFile) && pcFile->WriteInt64(ulliObject) &&
-		pcFile->WriteInt64(sListing.iSize) && pcFile->WriteInt64(sListing.iWritten);
+		pcFile->WriteInt64(sListing.iSize) && pcFile->WriteInt64(sListing.iWritten) && pcFile->WriteInt64(ulliListing);
 	for (i = 0; bResult && (i < CPP_NUM_COMPILES); i++)
 	{
 		bResult = pcFile->WriteBool(apsCompiles[i] != NULL) && (!apsCompiles[i] || apsCompiles[i]->Write(pcFile));
@@ -196,7 +197,7 @@ bool SCPPStoredUnit::Read(CFileReader* pcFile)
 	szWarnings.Kill();
 	szName.Kill();
 	bResult = szName.ReadString(pcFile) && pcFile->ReadInt64(&ulliKey) && szWarnings.ReadString(pcFile) && pcFile->ReadInt64(&ulliObject) &&
-		pcFile->ReadInt64(&sListing.iSize) && pcFile->ReadInt64(&sListing.iWritten);
+		pcFile->ReadInt64(&sListing.iSize) && pcFile->ReadInt64(&sListing.iWritten) && pcFile->ReadInt64(&ulliListing);
 	for (i = 0; bResult && (i < CPP_NUM_COMPILES); i++)
 	{
 		bResult = pcFile->ReadBool(&bCompile) && (!bCompile || PutCompile(i)->Read(pcFile));
@@ -266,6 +267,7 @@ void CCPPStoredUnits::SetDirectory(const char* szDirectory, const char* szMadeWi
 
 
 bool CCPPStoredUnits::HasDirectory(void) { return mcFiles.HasDirectory(); }
+const char* CCPPStoredUnits::GetMadeWith(void) const { return mszMadeWith.Text(); }
 
 
 //////////////////////////////////////////////////////////////////////////

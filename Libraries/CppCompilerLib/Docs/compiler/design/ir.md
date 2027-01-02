@@ -346,6 +346,21 @@ would be compiled to the same code:
   same profile.  The index has a hash of every object's file and the size and time of every listing, so what an
   interrupted build or anything else left there isn't used.  Only a build that succeeds writes it, the objects first.
 
+**Between programs** ([`CCPPLibraryUnits`]): a library's units are kept in a folder beside the library too, so the first
+build of a program takes them from another program's.
+
+- **Where a unit is looked for.**  First in what the program's own last build kept, then beside its library
+  ([`CCPPUnitSchedule::NextStoredCompile`]).  The test is the same for both: compiled in this program, it would give the
+  same code.  So a library function still inlines a function of the program's, and a unit that did is compiled again for
+  a program whose function is another.
+- **Units compiled differently.**  A library compiled with other options or defines is other code.  Each set of them has
+  a folder of its own ([`CCPPUnitSchedule::LibraryKey`]).  In one set, the last build to compile a unit replaces it.
+- **Several builds at once.**  No index is shared.  Each unit has an object, a listing and a record with the hashes of
+  both, the record written last.  Files two builds wrote over each other don't have those hashes, and the unit is
+  compiled.
+- **What isn't kept there.**  The units of a program built with a profile aren't, as the profile is that program's.  Nor
+  is a unit whose listing has the name of another unit's.  A build by another compiler empties the folder first.
+
 A function's nowrites mark goes with its copy to other units.  That breaks the rule that no suite gets worse, and is
 kept as the loss is only the 65C64's: TestBaseLib65 there is 156 cycles slower and 142 bytes bigger, as a load kept
 across a call there is a frame slot, dearer than the reload it saves.  The rest are the same or better; TestSupportLib65

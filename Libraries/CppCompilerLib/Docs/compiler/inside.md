@@ -142,7 +142,8 @@ it is also written out as a `.lst` file with each C++ line as a comment.
 ## Building a program
 
 <!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources
-TestCPP65JobsNoTarget TestCPP65JobsAgainDefaultArguments TestCPP65JobsUnitsDirectory -->
+TestCPP65JobsNoTarget TestCPP65JobsAgainDefaultArguments TestCPP65JobsUnitsDirectory
+TestCPP65JobsLibraryDirectory -->
 
 A program compiled a unit at a time and one compiled by four threads are the same: the same map,
 errors, warnings and bytes, on both processors (`#!case TestCPP65JobsProject`,
@@ -159,6 +160,9 @@ With a units directory ([`CCPP65Builder::SetUnitsDirectory`]), each unit's objec
 build, which compiles only the units that changed and those that inlined something that changed.  The
 program, the listings and the warnings are the same as without the directory, whatever has changed since.
 An object or a listing that is damaged or gone is made again (`#!case TestCPP65JobsUnitsDirectory`).
+A library's units can be kept for every program that has it ([`CCPP65Builder::SetLibraryDirectory`]): a
+program's first build takes those another program's build left, and is the same as if it had compiled them
+(`#!case TestCPP65JobsLibraryDirectory`).
 
 Asked for, the builder reports each unit once as it finishes, by name, and again if it is compiled
 again (`#!case TestCPP65JobsUnitReports`).  A project's sources may be named relative to its
