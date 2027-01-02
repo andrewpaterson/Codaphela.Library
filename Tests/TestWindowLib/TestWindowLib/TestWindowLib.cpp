@@ -81,6 +81,7 @@ void TestChooserPopup(void);
 void TestFindInFilesDialog(void);
 void TestCaretBlink(void);
 void TestSoundMixer(void);
+void TestSoundVoice(void);
 void TestWindowRedraw(void);
 void TestPartialRedraw(void);
 void TestWindowTheme(void);
@@ -297,6 +298,7 @@ int __cdecl main(void)
 #ifndef NO_65X	//The 65s have no thread for its mixer; on the W65C816 its looped module's frames (3.4MB, three times) don't fit.
 		TestSoundMixer();
 #endif
+		TestSoundVoice();
 #ifndef NO_65X	//A changed window is painted when its frame is due by the clock; the 65s have none, so it never ends.
 		TestWindowRedraw();
 #endif

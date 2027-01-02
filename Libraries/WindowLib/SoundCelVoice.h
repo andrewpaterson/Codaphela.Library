@@ -24,8 +24,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "SoundVoice.h"
 
 
-//Plays a sound cel from its start, at its sound's sample rate, going round its loop if it has one.  A cel without a
-//loop finishes at its end.  Samples between the cel's frames are interpolated linearly.
+//Plays a sound cel from its start, at its sound's sample rate and the voice's pitch, going round its loop if it has
+//one.  A cel without a loop finishes at its end.  Samples between the cel's frames are interpolated linearly.
 class CSoundCelVoice : public CSoundVoice
 {
 CONSTRUCTABLE(CSoundCelVoice);
@@ -43,6 +43,7 @@ public:
 	void			Free(void) override;
 
 	void			Play(float64* pfLeft, float64* pfRight, lsize uiFrames, uint32 uiSampleRate) override;
+	bool			IsStereo(void) override;
 
 	Ptr<CSoundCel>	GetCel(void) const;
 	float64			GetPosition(void) const;

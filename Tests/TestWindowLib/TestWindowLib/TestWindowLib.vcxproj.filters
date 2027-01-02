@@ -331,6 +331,9 @@
     <ClCompile Include="TestSoundMixer.cpp">
       <Filter>Source\Sound</Filter>
     </ClCompile>
+    <ClCompile Include="TestSoundVoice.cpp">
+      <Filter>Source\Sound</Filter>
+    </ClCompile>
     <ClCompile Include="TestWindowRedraw.cpp">
       <Filter>Source\Component\Window</Filter>
     </ClCompile>

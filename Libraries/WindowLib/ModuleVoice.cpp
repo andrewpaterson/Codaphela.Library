@@ -104,7 +104,7 @@ void CModuleVoice::Play(float64* pfLeft, float64* pfRight, lsize uiFrames, uint3
 	{
 		if (muiWaitingFrames < 2)
 		{
-			mbFinished = true;
+			SetFinished();
 		}
 		else
 		{
@@ -125,7 +125,7 @@ lsize CModuleVoice::Fill(CSound* pcBuffer)
 	lsize	uiFrames;
 	int16*	piStereo;
 
-	uiTarget = ((lsize)pcBuffer->GetSampleRate() * (muiLatencyMs + muiMaxLatencyMs)) / 2000;
+	uiTarget = NumLatencyFrames(pcBuffer->GetSampleRate(), muiLatencyMs + muiMaxLatencyMs) / 2;
 	if (muiWaitingFrames >= uiTarget)
 	{
 		return 0;

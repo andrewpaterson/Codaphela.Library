@@ -177,7 +177,9 @@ lsize CPulseAudioSoundMixer::NumQueuedFrames(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // pa_simple_write waits only when the server holds
-// PULSE_AUDIO_MAX_QUEUED_MS: the mixer keeps it well under that.
+// PULSE_AUDIO_MAX_QUEUED_MS: the mixer keeps it well under that.  It
+// fails when the server has gone, so the output is closed and the mixer
+// goes by the clock.
 //
 //////////////////////////////////////////////////////////////////////////
 void CPulseAudioSoundMixer::Write(int16* paiFrames, lsize uiFrames)
@@ -191,7 +193,9 @@ void CPulseAudioSoundMixer::Write(int16* paiFrames, lsize uiFrames)
 	}
 	if (mfWrite(mpvSimple, paiFrames, (size_t)uiFrames * 4, &iError) < 0)
 	{
+		gcLogger.Error2(__METHOD__, " PulseAudio's stream was lost: there is no sound.", NULL);
 		muiDroppedFrames += uiFrames;
+		Close();
 	}
 }
 

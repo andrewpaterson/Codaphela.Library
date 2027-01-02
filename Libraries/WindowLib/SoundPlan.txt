@@ -1,0 +1,108 @@
+Status: in progress 2027-01-02 — step 1 built
+Next: step 2
+
+Game audio for the Codaphela libraries (plan, 2027-01-02)
+=========================================================
+
+What's there. SupportLib has sounds, cels, banks, WAV, resampling and the MOD and XM players. WindowLib has the mixer:
+its own thread, cel, stream and module voices, PulseAudio and waveOut.
+What's missing. A voice has only a volume and Stop, and both jump, so they can click. There is no pan, pitch, pause,
+groups, limits or positions, and loud mixes clip hard. Into Oblivion X wrote its own cross-fades and "stop the last
+one"; Melee and SiberCity are silent.
+
+
+Shape
+-----
+- Controls every voice needs go in WindowLib's mixer. Game rules go in a new library above it, SoundLib, with its own
+  test suite.
+- The mixer's thread still makes no Ptr, and voices are added and freed only on the window's thread.
+- Each voice and group has a small lock of its own over its controls, which the mixer's thread copies out as it begins
+  a block.
+- Defaults keep today's output sample for sample, unless a mix goes past full scale. So both emulators sound as they
+  do now.
+
+
+Steps (each with its tests and doc pages)
+-----------------------------------------
+1. Voice controls: pan, pitch, pause, and fade out then finish.
+   - A voice's gain is its own volume × distance × fade, kept apart so a cross-fade, a merge and a move don't
+     overwrite each other.
+   - One rule for changes: gain glides to its new value across the next block mixed, over at least 5 ms. A voice's
+     first block starts at its set volume.
+   - Stop stays immediate, as its callers expect. The new fade out is what games use, so nothing clicks.
+   - Pan keeps the power constant (cosine left, sine right), scaled so the middle is 1.0 on both sides as now; hard to
+     one side is 1.41 there (+3 dB).
+   - A stereo sound's pan is a balance: the far side goes down and the near side stays at 1.0.
+   - With no sound device the mixer still moves voices on and throws the frames away. Today they never finish, so they
+     pile up, and a limit would fill and stay full.
+   Built 2027-01-02: as above.  The reference output the tests read is WinRefLib's (CWinRefSoundFactory), for every suite
+   to share.
+2. Groups: music, effects, ambience and interface under a master, each with volume, pause and fade. Pausing the game
+   pauses effects but not menu sounds.
+3. Limiter in place of the hard clip. It turns the mix down at once when it passes full scale and lets it back up over
+   about 100 ms, with no look-ahead, so it adds no delay.
+4. Latency: the mixer runs 100 ms ahead. SetLead exists already; the work is making 30-40 ms safe.
+   - waveOut: buffers hold up to 31 ms and count as full until they end, so a 30 ms lead runs dry. It needs smaller
+     buffers, and a finer timer than Sleep.
+   - PulseAudio: its figure may include the device's own delay, so measure first. waveOut has to be measured on the
+     Windows PC.
+5. SoundLib, effects: a sound is defined once, in an XML file: its WAVs (one picked at random), volume and pitch
+   variation, group, priority, limit, gap, and what gives way.
+   - Play is fire and forget. Start gives back a voice to move or stop, for engines and loops, and is never merged; it
+     gives NULL if refused.
+   - Played again within the gap (30 ms unless set, by the time given to Update): merged. The one playing gets 3 dB
+     louder for each doubling, 6 dB at most, whichever WAV was picked.
+   - Past the gap: separate voices, each with a small pitch and volume change.
+   - At the sound's limit: the oldest or the quietest fades out, or the new one is refused, as the sound says.
+   - At the overall limit (32 voices to begin with): the lowest priority gives way. Priority means nothing without
+     this.
+   - Variation has its own random numbers, never the game's, so a battle replays the same with or without sound.
+6. Music: cross-fade at constant power, so the music doesn't dip halfway, a queue of one, and lowering the music's
+   group under a loud effect. Fades move on in Update, so they end with no mixer too: Into Oblivion X waits for its
+   fade before it closes. Songs and cels already loop back to a point, so an intro needs nothing new.
+7. Into Oblivion X moves over: CIOXAudio's fades and voice tracking go; CIOXSounds stays. It should sound similar or
+   better, not the same: explosions and shots may overlap a few deep instead of cutting each other off, with merging
+   and a little variation. Its audio tests check the old cut-offs and linear fades, so they're rewritten. This proves
+   steps 1-6 but for pan and priority.
+8. Positions: a listener and moving emitters, for flat and 3D games.
+   - Distance sets the volume. The pan is how much of the direction lies across the listener, or across the screen in
+     a flat game.
+   - Very close, the pan draws in to the middle, so a sound passing through doesn't jump sides.
+   - A stereo sound given a position is mixed down to mono.
+   - Out of range a one-off isn't started, and a loop keeps its time without being mixed (a new skip in every voice
+     type). Neither counts towards a limit.
+   - Only copies closer together than a tenth of the sound's range are merged.
+   - Doppler is there, off by default.
+   - Into Oblivion X's effects get a pan from where they are on the screen, the first use of it.
+9. Melee gets sound: this proves moving emitters, distance and priority in a real game.
+
+Later, when a game needs them: streaming long files from disk on a thread of its own (no game has any: the songs are
+XMs, rendered as they play), compressed music with it, and low-pass and reverb on a group for SiberCity's indoors and
+underground.
+
+
+Checks
+------
+- The reference sound output is WinRefLib's, so TestWindowLib, TestSoundLib and Into Oblivion X's tests share it.
+- One sound played 1, 2 and 10 times in a tick, and again 10, 40 and 100 ms apart: the voices made and the peak level.
+- A tone swept from left to right: left² + right² stays level and no gain jumps between frames.
+- A game's sounds and fades with no mixer, and with a mixer and no device: everything still ends.
+- TSan over the mixer and groups. TestWindowLib65 on both processors, since WindowLib's mixer is compiled there too.
+  Both emulators built and heard.
+- The cost of 32 and 64 voices before and after step 1: each gets a block of its own now, and samples are converted to
+  float64 one at a time.
+- By ear, by me: clicks, latency, and Into Oblivion X before and after, which should be as good or better.
+
+
+Left out
+--------
+Surround output, headphone 3D, an editor for sounds, and a mixer for games running on the HCP65 itself.
+
+Questions
+---------
+
+Kept as the steps are built.  Each says what was built meanwhile, so nothing waits for an answer.
+
+1. Which game does step 9 give sound to, Melee or SiberCity?  Built as Melee: it is small, and its ships and shots suit
+   positions.
+2. Where do Melee's sounds come from?  It has none.

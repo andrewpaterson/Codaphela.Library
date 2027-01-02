@@ -21,6 +21,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdlib.h>
 #include <string.h>
 #include "BaseLib/Logger.h"
+#include "BaseLib/Timer.h"
 #include "StandardLib/ClassDefines.h"
 #include "NativeSoundFactory.h"
 #include "SoundMixer.h"
@@ -29,7 +30,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //////////////////////////////////////////////////////////////////////////
 //
 // The host's output is opened at uiSampleRate.  If it can't be the mixer
-// still takes voices but plays nothing.
+// still takes voices and mixes them, but nothing is heard.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSoundMixer::Init(CNativeSoundFactory* pcSoundFactory, uint32 uiSampleRate)
@@ -40,10 +41,13 @@ void CSoundMixer::Init(CNativeSoundFactory* pcSoundFactory, uint32 uiSampleRate)
 	muiSampleRate = uiSampleRate;
 	muiLeadMs = SOUND_MIXER_DEFAULT_LEAD_MS;
 	mfVolume = 1.0;
+	mcVolume.Init(1.0);
 	mpfMix = NULL;
+	mpfBlock = NULL;
 	mpaiFrames = NULL;
 	muiMixFrames = 0;
 	muiFramesMixed = 0;
+	miClock = GetDebugMicroseconds();
 	mcMutex.Init();
 	mcThread.Init();
 	mbStop = false;
@@ -73,10 +77,13 @@ void CSoundMixer::Class(void)
 	U_UInt32(muiSampleRate);
 	U_UInt32(muiLeadMs);
 	U_Float64(mfVolume);
+	U_Unknown(CSoundGlide, mcVolume);
 	U_Pointer(mpfMix);
+	U_Pointer(mpfBlock);
 	U_Pointer(mpaiFrames);
 	U_LSize(muiMixFrames);
 	U_UInt64(muiFramesMixed);
+	U_Int64(miClock);
 	U_Unknown(CMutex, mcMutex);
 	U_Unknown(CNativeThread, mcThread);
 	U_Bool(mbStop);
@@ -104,6 +111,8 @@ void CSoundMixer::Free(void)
 
 	free(mpfMix);
 	mpfMix = NULL;
+	free(mpfBlock);
+	mpfBlock = NULL;
 	free(mpaiFrames);
 	mpaiFrames = NULL;
 	muiMixFrames = 0;
@@ -125,6 +134,9 @@ bool CSoundMixer::Start(void)
 		return true;
 	}
 
+	Lock();
+	miClock = GetDebugMicroseconds();  //The time it was stopped for isn't made up.
+	Unlock();
 	Mix();
 	Lock();
 	mbStop = false;
@@ -348,6 +360,7 @@ void CSoundMixer::MixAhead(void)
 
 	if (!IsOpen())
 	{
+		MixFrames(NumClockFrames());
 		return;
 	}
 
@@ -362,6 +375,27 @@ void CSoundMixer::MixAhead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Under the lock.  How many frames the clock has gone by since it was last
+// asked, for when there's no output to keep ahead of: at most the lead, as
+// the output would have been.
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CSoundMixer::NumClockFrames(void)
+{
+	int64	iNow;
+	lsize	uiFrames;
+	lsize	uiLeadFrames;
+
+	iNow = GetDebugMicroseconds();
+	uiFrames = (iNow > miClock) ? (lsize)(((uint64)(iNow - miClock) * muiSampleRate) / 1000000) : 0;
+	miClock = iNow;
+	uiLeadFrames = ((lsize)muiSampleRate * muiLeadMs) / 1000;
+	return (uiFrames < uiLeadFrames) ? uiFrames : uiLeadFrames;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Under the lock, on either thread, so the voices are played through raw
 // pointers: a Ptr made here would be made on the mixer's thread.
 //
@@ -369,13 +403,11 @@ void CSoundMixer::MixAhead(void)
 void CSoundMixer::MixFrames(lsize uiFrames)
 {
 	size			i;
-	lsize			uiFrame;
 	float64*		pfLeft;
 	float64*		pfRight;
-	float64			fVolume;
 	CSoundVoice*	pcVoice;
 
-	if ((uiFrames == 0) || !IsOpen())
+	if (uiFrames == 0)
 	{
 		return;
 	}
@@ -390,19 +422,50 @@ void CSoundMixer::MixFrames(lsize uiFrames)
 		pcVoice = (CSoundVoice*)maVoices.UnsafeGetObject(i);
 		if (!pcVoice->IsFinished())
 		{
-			pcVoice->Play(pfLeft, pfRight, uiFrames, muiSampleRate);
+			pcVoice->Mix(pfLeft, pfRight, mpfBlock, uiFrames, muiSampleRate);
 		}
 	}
 
-	fVolume = mfVolume;
+	if (muiFramesMixed == 0)
+	{
+		mcVolume.Init(mfVolume);
+	}
+	else
+	{
+		mcVolume.SetTarget(mfVolume, uiFrames);
+	}
+	if (IsOpen())
+	{
+		WriteFrames(uiFrames);
+	}
+	muiFramesMixed += uiFrames;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Under the lock.  The mix at the mixer's volume, as the host's samples.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundMixer::WriteFrames(lsize uiFrames)
+{
+	lsize			uiFrame;
+	float64*		pfLeft;
+	float64*		pfRight;
+	CSoundGlide		cVolume;
+
+	pfLeft = mpfMix;
+	pfRight = &mpfMix[uiFrames];
+	cVolume = mcVolume;  //Both sides go by the same gain.
+	cVolume.Multiply(pfLeft, uiFrames);
+	mcVolume.Multiply(pfRight, uiFrames);
 	for (uiFrame = 0; uiFrame < uiFrames; uiFrame++)
 	{
-		ConvertSampleFromFloat(&mpaiFrames[uiFrame * 2], PT_int16, pfLeft[uiFrame] * fVolume);
-		ConvertSampleFromFloat(&mpaiFrames[uiFrame * 2 + 1], PT_int16, pfRight[uiFrame] * fVolume);
+		ConvertSampleFromFloat(&mpaiFrames[uiFrame * 2], PT_int16, pfLeft[uiFrame]);
+		ConvertSampleFromFloat(&mpaiFrames[uiFrame * 2 + 1], PT_int16, pfRight[uiFrame]);
 	}
 
 	mpcNativeMixer->Write(mpaiFrames, uiFrames);
-	muiFramesMixed += uiFrames;
 }
 
 
@@ -415,8 +478,10 @@ void CSoundMixer::SetMixFrames(lsize uiFrames)
 	if (uiFrames > muiMixFrames)
 	{
 		free(mpfMix);
+		free(mpfBlock);
 		free(mpaiFrames);
 		mpfMix = (float64*)malloc(uiFrames * 2 * sizeof(float64));
+		mpfBlock = (float64*)malloc(uiFrames * 2 * sizeof(float64));
 		mpaiFrames = (int16*)malloc(uiFrames * 2 * sizeof(int16));
 		muiMixFrames = uiFrames;
 	}
@@ -440,6 +505,7 @@ bool CSoundMixer::SetSampleRate(uint32 uiSampleRate)
 	Lock();
 	mpcNativeMixer->Close();
 	muiSampleRate = uiSampleRate;
+	miClock = GetDebugMicroseconds();
 	bResult = mpcNativeMixer->Open(uiSampleRate);
 	Unlock();
 	if (!bResult)

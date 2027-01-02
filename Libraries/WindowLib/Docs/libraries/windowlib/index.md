@@ -23,7 +23,8 @@ window off screen and compare its frames pixel for pixel.
 | [Rich View](rich-view.md) | a formatted page, read only, as the Markdown preview shows it |
 | [Drawing and Speed](drawing.md) | canvases, painting, partial redraw |
 | [Input, Focus, Keys and the Clipboard](input.md) | the window's input, focus, commands and their keys, the keymap file, and the clipboard and its history |
-| [Backends](backends.md) | Windows, X11, the off-screen reference, Vulkan and sound |
+| [Playing Sound](sound.md) | the mixer and its voices: volume, pan, pitch, pausing and fading, and the host's sound outputs |
+| [Backends](backends.md) | Windows, X11, the off-screen reference and Vulkan |
 
 ## Window
 
@@ -116,4 +117,4 @@ VulkanWindowLib puts each of the three on canvases drawn with Vulkan; the progra
 
 Sound works the same way: a window given a [`CNativeSoundFactory`] has a [`CSoundMixer`] mixing on its own thread,
 played by [`CWinWaveoutSoundFactory`] on Windows or PulseAudio ([`PulseAudioLib/PulseAudioSoundFactory.h`]) on
-Linux.  See [Backends](backends.md).
+Linux.  See [Playing Sound](sound.md).

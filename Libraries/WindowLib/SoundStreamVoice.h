@@ -33,7 +33,8 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //
 //The stream and the host's output have clocks of their own, so the frames waiting go up and down.  Playing starts
 //once the stream is muiLatencyMs ahead and, if it runs out, waits until it is that far ahead again.  If it gets
-//more than muiMaxLatencyMs ahead the oldest frames are dropped to bring it back to muiLatencyMs.
+//more than muiMaxLatencyMs ahead the oldest frames are dropped to bring it back to muiLatencyMs.  The latencies are of
+//the time the frames are heard for, so at a higher pitch they are more frames.
 class CSoundStreamVoice : public CSoundVoice
 {
 CONSTRUCTABLE(CSoundStreamVoice);
@@ -59,6 +60,7 @@ public:
 			void			Free(void) override;
 
 			void			Play(float64* pfLeft, float64* pfRight, lsize uiFrames, uint32 uiSampleRate) override;
+			bool			IsStereo(void) override;
 
 	virtual lsize			Fill(CSound* pcBuffer) =0;  //On the mixer's thread: see CSoundVoice.
 	virtual uint32			GetStreamSampleRate(void);  //Zero when the stream isn't playing.
@@ -71,6 +73,7 @@ public:
 			uint64			NumUnderruns(void) const;
 
 protected:
+			lsize			NumLatencyFrames(uint32 uiStreamRate, uint32 uiMilliseconds) const;
 			void			Read(uint32 uiStreamRate);
 			void			Append(lsize uiFrames);
 			void			Discard(lsize uiFrames);

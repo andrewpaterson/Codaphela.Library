@@ -138,6 +138,7 @@
     <ClCompile Include="TestClipboardHistory.cpp" />
     <ClCompile Include="TestPasteHistoryDialog.cpp" />
     <ClCompile Include="TestSoundMixer.cpp" />
+    <ClCompile Include="TestSoundVoice.cpp" />
     <ClCompile Include="TestWindowRedraw.cpp" />
     <ClCompile Include="TestNativeCanvasPixels.cpp" />
     <ClCompile Include="TestWinGDICanvas.cpp" />

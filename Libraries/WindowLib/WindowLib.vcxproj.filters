@@ -183,6 +183,9 @@
     <ClInclude Include="SoundMixer.h">
       <Filter>Source\Sound</Filter>
     </ClInclude>
+    <ClInclude Include="SoundGlide.h">
+      <Filter>Source\Sound</Filter>
+    </ClInclude>
     <ClInclude Include="SoundVoice.h">
       <Filter>Source\Sound</Filter>
     </ClInclude>
@@ -701,6 +704,9 @@
     <ClCompile Include="SoundMixer.cpp">
       <Filter>Source\Sound</Filter>
     </ClCompile>
+    <ClCompile Include="SoundGlide.cpp">
+      <Filter>Source\Sound</Filter>
+    </ClCompile>
     <ClCompile Include="SoundVoice.cpp">
       <Filter>Source\Sound</Filter>
     </ClCompile>
@@ -1213,6 +1219,9 @@
     <None Include="Docs\libraries\windowlib\input.md">
       <Filter>Docs\libraries\windowlib</Filter>
     </None>
+    <None Include="Docs\libraries\windowlib\sound.md">
+      <Filter>Docs\libraries\windowlib</Filter>
+    </None>
     <None Include="Docs\libraries\windowlib\backends.md">
       <Filter>Docs\libraries\windowlib</Filter>
     </None>
@@ -1225,6 +1234,9 @@
       <Filter>Plans</Filter>
     </None>
     <None Include="WindowThreads.txt">
+      <Filter>Plans</Filter>
+    </None>
+    <None Include="SoundPlan.txt">
       <Filter>Plans</Filter>
     </None>
   </ItemGroup>

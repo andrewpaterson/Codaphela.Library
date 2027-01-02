@@ -25,6 +25,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Object.h"
 #include "StandardLib/Pointer.h"
 #include "StandardLib/Array.h"
+#include "SoundGlide.h"
 #include "SoundVoice.h"
 #include "BaseLib/ThreadRole.h"
 
@@ -43,6 +44,9 @@ class CNativeSoundFactory;
 //Mixes its voices and plays them on the host, as a canvas draws its draws and shows them.  Each Mix keeps the host
 //muiLeadMs ahead of what it is playing: it mixes the frames the host has played since the last, adding up the voices at
 //the mixer's sample rate, and takes out the voices that have finished.
+//
+//With no output on the host (none could be opened, or it was lost) the voices go on at the clock's pace and what is
+//mixed is thrown away, so that they still finish and a program waiting for one to isn't left waiting.
 //
 //A window with a sound factory has one, which mixes on a thread of its own while the window is shown (Start and Stop),
 //so that however long the window's thread is busy, or a dialog over it stops its ticks, what's playing is still heard.
@@ -65,10 +69,13 @@ protected:
 	uint32					muiSampleRate;
 	uint32					muiLeadMs;
 	float64					mfVolume;
+	CSoundGlide				mcVolume;		//The mixer's thread's: mfVolume, as it is heard.
 	float64*				mpfMix;			//Left samples then right samples.
+	float64*				mpfBlock;		//One voice's, the same.
 	int16*					mpaiFrames;
 	lsize					muiMixFrames;
 	uint64					muiFramesMixed;
+	int64					miClock;		//Microseconds: when it last mixed with no output.
 
 	CMutex					mcMutex;		//Over all of the above, the voices and the host's output.
 	THREAD_ROLE(SoundMixer);
@@ -112,7 +119,9 @@ protected:
 	static void				ThreadFunction(void* pvMixer);
 	void					Run(void);
 	void					MixAhead(void);
+	lsize					NumClockFrames(void);
 	void					MixFrames(lsize uiFrames);
+	void					WriteFrames(lsize uiFrames);
 	void					SetMixFrames(lsize uiFrames);
 };
 

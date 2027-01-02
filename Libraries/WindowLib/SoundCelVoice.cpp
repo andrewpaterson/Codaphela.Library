@@ -111,13 +111,13 @@ void CSoundCelVoice::Play(float64* pfLeft, float64* pfRight, lsize uiFrames, uin
 	lsize		i;
 	float64		fPosition;
 
-	if (mbFinished || (uiFrames == 0) || (uiSampleRate == 0) || mpCel.IsNull() || !mpCel->IsValid())
+	if (IsFinished() || (uiFrames == 0) || (uiSampleRate == 0) || mpCel.IsNull() || !mpCel->IsValid())
 	{
 		return;
 	}
 
 	pcSound = mpCel->UnsafeGetSourceSound();
-	fStep = (float64)pcSound->GetSampleRate() / (float64)uiSampleRate;
+	fStep = ((float64)pcSound->GetSampleRate() * mfPlayingPitch) / (float64)uiSampleRate;
 	uiFirst = (lsize)mfPosition;
 	fStart = mfPosition - (float64)uiFirst;
 	uiSpan = (lsize)(fStart + (float64)(uiFrames - 1) * fStep) + 2;
@@ -138,15 +138,33 @@ void CSoundCelVoice::Play(float64* pfLeft, float64* pfRight, lsize uiFrames, uin
 	for (i = 0; i < uiFrames; i++)
 	{
 		fPosition = fStart + (float64)i * fStep;
-		pfLeft[i] += Interpolate(pfWorkLeft, fPosition) * mfVolume;
-		pfRight[i] += Interpolate(pfWorkRight, fPosition) * mfVolume;
+		pfLeft[i] += Interpolate(pfWorkLeft, fPosition);
+		pfRight[i] += Interpolate(pfWorkRight, fPosition);
 	}
 
 	mfPosition += (float64)uiFrames * fStep;
 	if (!CSoundCel::WrapPosition(&mfPosition, mpCel->GetNumFrames(), mpCel->GetLoopFrame()))
 	{
-		mbFinished = true;
+		SetFinished();
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSoundCelVoice::IsStereo(void)
+{
+	size	uiLeft;
+	size	uiRight;
+
+	if (mpCel.IsNull() || !mpCel->IsValid())
+	{
+		return false;
+	}
+	GetStereoChannelIndices(mpCel->UnsafeGetSourceSound(), &uiLeft, &uiRight);
+	return uiLeft != uiRight;
 }
 
 

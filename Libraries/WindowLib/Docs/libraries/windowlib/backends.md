@@ -209,17 +209,8 @@ The HCP65 IDE on the reference screen ([`HCP65IDE/HCP65IDERef.cpp`]) is set up f
 
 ## Sound
 
-Sound is a separate factory, [`CNativeSoundFactory`], given to a window that plays sound: Windows' waveOut
-([`CWinWaveoutSoundFactory`]) or PulseAudio on Linux ([`PulseAudioLib/PulseAudioSoundFactory.h`], loaded when the
-program runs).
-
-A tracker module plays as a [`CModuleVoice`]: a stream ([`CSoundStreamVoice`]) whose frames SupportLib's [`CModPlayer`]
-or [`CXMPlayer`] renders as 16 bit stereo on the mixer's thread ([Sound](../supportlib/sound.md)).  A song that loops
-never runs out, so [`CModuleVoice::Fill`] renders only until the stream is halfway between its latency and its most
-latency ahead (155 ms by default), not until its buffer comes back short.  The voice holds the song.  A song played once
-finishes when the last of what it rendered has been played, and a tail shorter than the latency is played without
-waiting for the stream to fill.  [`TestWindowLib/TestSoundMixer.cpp`] checks every frame the mixer writes against the
-player's own render, played once and looping, for a MOD and an XM.
+Sound is a separate factory, [`CNativeSoundFactory`], given to a window that plays sound.  Its backends and the mixer
+over them are on [Playing Sound](sound.md#outputs).
 
 ## Vulkan
 

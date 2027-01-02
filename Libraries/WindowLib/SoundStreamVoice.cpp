@@ -124,13 +124,13 @@ void CSoundStreamVoice::Play(float64* pfLeft, float64* pfRight, lsize uiFrames, 
 		Restart();
 	}
 	Read(uiStreamRate);
-	if (mbFinished || (uiStreamRate == 0) || (uiSampleRate == 0) || (uiFrames == 0))
+	if (IsFinished() || (uiStreamRate == 0) || (uiSampleRate == 0) || (uiFrames == 0))
 	{
 		return;
 	}
 
-	uiLatencyFrames = ((lsize)uiStreamRate * muiLatencyMs) / 1000;
-	uiMaxFrames = ((lsize)uiStreamRate * muiMaxLatencyMs) / 1000;
+	uiLatencyFrames = NumLatencyFrames(uiStreamRate, muiLatencyMs);
+	uiMaxFrames = NumLatencyFrames(uiStreamRate, muiMaxLatencyMs);
 	if (muiWaitingFrames > uiMaxFrames)
 	{
 		muiDroppedFrames += muiWaitingFrames - uiLatencyFrames;
@@ -147,7 +147,7 @@ void CSoundStreamVoice::Play(float64* pfLeft, float64* pfRight, lsize uiFrames, 
 		mbStarting = false;
 	}
 
-	fStep = (float64)uiStreamRate / (float64)uiSampleRate;
+	fStep = ((float64)uiStreamRate * mfPlayingPitch) / (float64)uiSampleRate;
 	for (i = 0; i < uiFrames; i++)
 	{
 		fPosition = mfPosition + (float64)i * fStep;
@@ -161,8 +161,8 @@ void CSoundStreamVoice::Play(float64* pfLeft, float64* pfRight, lsize uiFrames, 
 		}
 		fFraction = fPosition - (float64)uiIndex;
 		pf = &mpfWaiting[uiIndex * 2];
-		pfLeft[i] += (pf[0] + (pf[2] - pf[0]) * fFraction) * mfVolume;
-		pfRight[i] += (pf[1] + (pf[3] - pf[1]) * fFraction) * mfVolume;
+		pfLeft[i] += pf[0] + (pf[2] - pf[0]) * fFraction;
+		pfRight[i] += pf[1] + (pf[3] - pf[1]) * fFraction;
 	}
 
 	fPosition = mfPosition + (float64)i * fStep;
@@ -170,6 +170,34 @@ void CSoundStreamVoice::Play(float64* pfLeft, float64* pfRight, lsize uiFrames, 
 	mfPosition = fPosition - (float64)uiConsumed;
 	Discard(uiConsumed);
 	muiFramesPlayed += uiConsumed;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The stream's frames heard for uiMilliseconds at the voice's pitch.
+//
+//////////////////////////////////////////////////////////////////////////
+lsize CSoundStreamVoice::NumLatencyFrames(uint32 uiStreamRate, uint32 uiMilliseconds) const
+{
+	lsize	uiFrames;
+
+	uiFrames = ((lsize)uiStreamRate * uiMilliseconds) / 1000;
+	if (mfPlayingPitch != 1.0)
+	{
+		uiFrames = (lsize)((float64)uiFrames * mfPlayingPitch);
+	}
+	return uiFrames;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSoundStreamVoice::IsStereo(void)
+{
+	return mpBuffer->NumChannels() > 1;
 }
 
 

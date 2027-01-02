@@ -1,0 +1,548 @@
+#include <math.h>
+#include "BaseLib/GlobalMemory.h"
+#include "BaseLib/GlobalMemoryAllocator.h"
+#include "StandardLib/Objects.h"
+#include "SupportLib/Sound.h"
+#include "WindowLib/SoundCelVoice.h"
+#include "WindowLib/SoundGlide.h"
+#include "WindowLib/SoundMixer.h"
+#include "WinRefLib/WinRefSoundFactory.h"
+#include "WinRefLib/WinRefSoundMixer.h"
+#include "TestLib/Assert.h"
+
+
+#define TEST_SOUND_VOICE_RATE		48000
+#define TEST_SOUND_VOICE_GLIDE		240		//SOUND_VOICE_GLIDE_MS at that rate.
+#define TEST_SOUND_VOICE_LEVEL		8192
+#define TEST_SOUND_VOICE_FRAMES		100
+
+
+//A mixer over the reference output, and what it has written since the last block.
+class CTestVoiceMixer
+{
+public:
+	Ptr<CSoundMixer>	mpMixer;
+	CWinRefSoundMixer*	mpcOutput;
+	lsize				muiFirst;		//The last block's first frame.
+
+	void	Init(Ptr<CWinRefSoundFactory> pSoundFactory);
+	void	Kill(void);
+	void	Mix(lsize uiFrames);
+	int		Left(lsize uiFrame);
+	int		Right(lsize uiFrame);
+	int		LargestStep(lsize uiFrames);
+};
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestVoiceMixer::Init(Ptr<CWinRefSoundFactory> pSoundFactory)
+{
+	mpMixer = OTMallocHeldByRoot<CSoundMixer>(&pSoundFactory, (uint32)TEST_SOUND_VOICE_RATE);
+	mpcOutput = (CWinRefSoundMixer*)mpMixer->GetNativeMixer();
+	muiFirst = 0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestVoiceMixer::Kill(void)
+{
+	ORoot()->Remove(mpMixer);
+	mpMixer = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CTestVoiceMixer::Mix(lsize uiFrames)
+{
+	muiFirst = mpcOutput->NumWrittenFrames();
+	mpMixer->Mix(uiFrames);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+int CTestVoiceMixer::Left(lsize uiFrame) { return mpcOutput->GetLeft(muiFirst + uiFrame); }
+int CTestVoiceMixer::Right(lsize uiFrame) { return mpcOutput->GetRight(muiFirst + uiFrame); }
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The most either side moves from one frame to the next over the block, and
+// into it from the block before.
+//
+//////////////////////////////////////////////////////////////////////////
+int CTestVoiceMixer::LargestStep(lsize uiFrames)
+{
+	lsize	i;
+	int		iStep;
+	int		iLargest;
+
+	iLargest = 0;
+	for (i = (muiFirst > 0) ? 0 : 1; i < uiFrames; i++)
+	{
+		iStep = abs(mpcOutput->GetLeft(muiFirst + i) - mpcOutput->GetLeft(muiFirst + i - 1));
+		iLargest = (iStep > iLargest) ? iStep : iLargest;
+		iStep = abs(mpcOutput->GetRight(muiFirst + i) - mpcOutput->GetRight(muiFirst + i - 1));
+		iLargest = (iStep > iLargest) ? iStep : iLargest;
+	}
+	return iLargest;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sound at one level on each side, so what's heard is the gain.  Mono if
+// the right is the left.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSoundCelVoice> MakeLevelVoice(int16 iLeft, int16 iRight, bool bLoop)
+{
+	Ptr<CSound>	pSound;
+	int16*		pi;
+	lsize		i;
+	size		uiChannels;
+
+	if (iLeft == iRight)
+	{
+		pSound = OTMalloc<CSound>(TEST_SOUND_VOICE_RATE, (lsize)TEST_SOUND_VOICE_FRAMES, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	}
+	else
+	{
+		pSound = OTMalloc<CSound>(TEST_SOUND_VOICE_RATE, (lsize)TEST_SOUND_VOICE_FRAMES, PT_int16, SOUND_LEFT, SOUND_RIGHT, CHANNEL_STOP);
+	}
+	uiChannels = pSound->NumChannels();
+	pi = (int16*)pSound->GetData();
+	for (i = 0; i < TEST_SOUND_VOICE_FRAMES; i++)
+	{
+		pi[i * uiChannels] = iLeft;
+		pi[i * uiChannels + uiChannels - 1] = iRight;
+	}
+	return OTMalloc<CSoundCelVoice>(pSound, bLoop ? (lsize)0 : (lsize)SOUND_CEL_NO_LOOP);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A sound whose frames count up, so what's heard says where in it it is.
+//
+//////////////////////////////////////////////////////////////////////////
+static Ptr<CSoundCelVoice> MakeCountingVoice(lsize uiFrames)
+{
+	Ptr<CSound>	pSound;
+	int16*		pi;
+	lsize		i;
+
+	pSound = OTMalloc<CSound>(TEST_SOUND_VOICE_RATE, uiFrames, PT_int16, SOUND_MONO, CHANNEL_STOP);
+	pi = (int16*)pSound->GetData();
+	for (i = 0; i < uiFrames; i++)
+	{
+		pi[i] = (int16)i;
+	}
+	return OTMalloc<CSoundCelVoice>(pSound, (lsize)SOUND_CEL_NO_LOOP);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A glide gets exactly to its target, over as many frames as it's given
+// however they're split, and a target it already has doesn't start it again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundGlide(void)
+{
+	CSoundGlide		cGlide;
+	float64			afSamples[8];
+	float64			afMix[8];
+	int				i;
+
+	for (i = 0; i < 8; i++)
+	{
+		afSamples[i] = 1.0;
+		afMix[i] = 10.0;
+	}
+
+	cGlide.Init(1.0);
+	cGlide.Multiply(afSamples, 8);
+	AssertDouble(1.0, afSamples[7], 6);
+	AssertDouble(1.0, cGlide.GetValue(), 6);
+
+	cGlide.SetTarget(0.0, 4);
+	AssertLSize(4, cGlide.NumFrames());
+	cGlide.Multiply(afSamples, 2);
+	AssertDouble(1.0, afSamples[0], 6);
+	AssertDouble(0.75, afSamples[1], 6);
+	AssertDouble(0.5, cGlide.GetValue(), 6);
+
+	cGlide.SetTarget(0.0, 100);
+	AssertLSize(2, cGlide.NumFrames());
+	cGlide.Multiply(&afSamples[2], 6);
+	AssertDouble(0.5, afSamples[2], 6);
+	AssertDouble(0.25, afSamples[3], 6);
+	AssertTrue(afSamples[4] == 0.0);
+	AssertTrue(afSamples[7] == 0.0);
+	AssertTrue(cGlide.GetValue() == 0.0);
+
+	afSamples[0] = 2.0;
+	afSamples[1] = 2.0;
+	afSamples[2] = 2.0;
+	cGlide.SetTarget(1.0, 2);
+	cGlide.Add(afMix, afSamples, 3);
+	AssertDouble(10.0, afMix[0], 6);
+	AssertDouble(11.0, afMix[1], 6);
+	AssertDouble(12.0, afMix[2], 6);
+
+	cGlide.SetTarget(0.25, 0);
+	AssertTrue(cGlide.GetValue() == 0.25);
+	AssertLSize(0, cGlide.NumFrames());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A voice starts at its volume; a change glides there over the block, or
+// over SOUND_VOICE_GLIDE_MS if that's longer, and its three gains multiply.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoiceVolume(Ptr<CWinRefSoundFactory> pSoundFactory)
+{
+	CTestVoiceMixer			cMixer;
+	Ptr<CSoundCelVoice>		pVoice;
+
+	cMixer.Init(pSoundFactory);
+	pVoice = MakeLevelVoice(TEST_SOUND_VOICE_LEVEL, TEST_SOUND_VOICE_LEVEL, true);
+	pVoice->SetVolume(0.5);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(480);
+	AssertInt(4096, cMixer.Left(0));
+	AssertInt(4096, cMixer.Right(479));
+
+	pVoice->SetVolume(1.0);
+	cMixer.Mix(480);
+	AssertInt(4096, cMixer.Left(0));
+	AssertInt(6144, cMixer.Left(240));
+	AssertTrue(cMixer.LargestStep(480) <= 10);
+	cMixer.Mix(10);
+	AssertInt(8192, cMixer.Left(0));
+
+	//A short block doesn't make it quicker than 5ms.
+	pVoice->SetVolume(0.0);
+	cMixer.Mix(TEST_SOUND_VOICE_GLIDE / 2);
+	AssertInt(8192, cMixer.Left(0));
+	cMixer.Mix(TEST_SOUND_VOICE_GLIDE / 2);
+	AssertInt(4096, cMixer.Left(0));
+	AssertTrue(cMixer.LargestStep(TEST_SOUND_VOICE_GLIDE / 2) <= 36);
+	cMixer.Mix(10);
+	AssertInt(0, cMixer.Left(0));
+	AssertFalse(pVoice->IsFinished());
+
+	pVoice->SetVolume(1.0);
+	pVoice->SetDistance(0.5);
+	pVoice->SetFade(0.25);
+	cMixer.Mix(480);
+	cMixer.Mix(10);
+	AssertInt(1024, cMixer.Left(0));
+	AssertDouble(1.0, pVoice->GetVolume(), 6);
+	AssertDouble(0.5, pVoice->GetDistance(), 6);
+	AssertDouble(0.25, pVoice->GetFade(), 6);
+
+	//The mixer's own volume glides too.
+	cMixer.mpMixer->SetVolume(0.5);
+	cMixer.Mix(480);
+	AssertInt(1024, cMixer.Left(0));
+	AssertTrue(cMixer.LargestStep(480) <= 3);
+	cMixer.Mix(10);
+	AssertInt(512, cMixer.Right(0));
+
+	pVoice = NULL;
+	cMixer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A mono sound's power is the same all the way across, twice its level
+// squared, and it gets there without a jump.  A stereo sound's pan is a
+// balance, unless it's made mono.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoicePan(Ptr<CWinRefSoundFactory> pSoundFactory)
+{
+	CTestVoiceMixer			cMixer;
+	Ptr<CSoundCelVoice>		pVoice;
+	float64					fLeft;
+	float64					fRight;
+	float64					fPower;
+	float64					fLeast;
+	float64					fMost;
+	int						iStep;
+	int						i;
+
+	cMixer.Init(pSoundFactory);
+	pVoice = MakeLevelVoice(TEST_SOUND_VOICE_LEVEL, TEST_SOUND_VOICE_LEVEL, true);
+	pVoice->SetPan(-1.0);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(480);
+	AssertInt(11585, cMixer.Left(0));
+	AssertInt(0, cMixer.Right(0));
+
+	fLeast = 10.0;
+	fMost = 0.0;
+	iStep = 0;
+	for (i = 1; i <= 40; i++)
+	{
+		pVoice->SetPan((float64)i / 20.0 - 1.0);
+		cMixer.Mix(480);
+		iStep = (cMixer.LargestStep(480) > iStep) ? cMixer.LargestStep(480) : iStep;
+		fLeft = (float64)cMixer.Left(240) / TEST_SOUND_VOICE_LEVEL;
+		fRight = (float64)cMixer.Right(240) / TEST_SOUND_VOICE_LEVEL;
+		fPower = fLeft * fLeft + fRight * fRight;
+		fLeast = (fPower < fLeast) ? fPower : fLeast;
+		fMost = (fPower > fMost) ? fPower : fMost;
+	}
+	AssertTrue(fLeast > 1.99);
+	AssertTrue(fMost < 2.01);
+	AssertTrue(iStep <= 2);
+	cMixer.Mix(10);
+	AssertInt(0, cMixer.Left(0));
+	AssertInt(11585, cMixer.Right(0));
+
+	pVoice->SetPan(0.0);
+	cMixer.Mix(480);
+	cMixer.Mix(10);
+	AssertInt(8192, cMixer.Left(0));
+	AssertInt(8192, cMixer.Right(0));
+	pVoice->SetPan(-3.0);
+	AssertDouble(-1.0, pVoice->GetPan(), 6);
+	cMixer.mpMixer->RemoveAllVoices();
+
+	pVoice = MakeLevelVoice(4000, 2000, true);
+	pVoice->SetPan(0.5);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(480);
+	AssertInt(2000, cMixer.Left(0));
+	AssertInt(2000, cMixer.Right(0));
+	pVoice->SetPan(-1.0);
+	cMixer.Mix(480);
+	cMixer.Mix(10);
+	AssertInt(4000, cMixer.Left(0));
+	AssertInt(0, cMixer.Right(0));
+	cMixer.mpMixer->RemoveAllVoices();
+
+	pVoice = MakeLevelVoice(4000, 2000, true);
+	pVoice->SetMono(true);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(10);
+	AssertInt(3000, cMixer.Left(0));
+	AssertInt(3000, cMixer.Right(0));
+
+	pVoice = NULL;
+	cMixer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At twice the pitch every other frame is heard and it's over in half the
+// time; changed, it goes on from where it was.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoicePitch(Ptr<CWinRefSoundFactory> pSoundFactory)
+{
+	CTestVoiceMixer			cMixer;
+	Ptr<CSoundCelVoice>		pVoice;
+
+	cMixer.Init(pSoundFactory);
+	pVoice = MakeCountingVoice(1000);
+	pVoice->SetPitch(2.0);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(100);
+	AssertInt(0, cMixer.Left(0));
+	AssertInt(2, cMixer.Left(1));
+	AssertInt(198, cMixer.Left(99));
+	pVoice->SetPitch(0.5);
+	cMixer.Mix(200);
+	AssertInt(200, cMixer.Left(0));
+	AssertInt(201, cMixer.Left(2));
+	AssertInt(299, cMixer.Left(198));
+	pVoice->SetPitch(2.0);
+	cMixer.Mix(349);
+	AssertFalse(pVoice->IsFinished());
+	cMixer.Mix(10);
+	AssertInt(998, cMixer.Left(0));
+	AssertInt(0, cMixer.Left(1));
+	AssertTrue(pVoice->IsFinished());
+	pVoice->SetPitch(0.0);
+	AssertDouble(SOUND_VOICE_MIN_PITCH, pVoice->GetPitch(), 6);
+
+	pVoice = NULL;
+	cMixer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Paused, a voice goes quiet over SOUND_VOICE_GLIDE_MS and stays where it
+// got to; going on, it comes back up from there.  One that's paused before
+// it's heard starts from its start, at its volume.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoicePause(Ptr<CWinRefSoundFactory> pSoundFactory)
+{
+	CTestVoiceMixer			cMixer;
+	Ptr<CSoundCelVoice>		pVoice;
+
+	cMixer.Init(pSoundFactory);
+	pVoice = MakeCountingVoice(5000);
+	pVoice->SetPaused(true);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(100);
+	AssertInt(0, cMixer.Left(99));
+	AssertDouble(0.0, pVoice->GetPosition(), 6);
+	pVoice->SetPaused(false);
+	cMixer.Mix(1000);
+	AssertInt(999, cMixer.Left(999));
+
+	pVoice->SetPaused(true);
+	cMixer.Mix(100);
+	AssertInt(1000, cMixer.Left(0));
+	AssertDouble(1100.0, pVoice->GetPosition(), 6);
+	cMixer.Mix(480);
+	AssertInt(0, cMixer.Left(TEST_SOUND_VOICE_GLIDE - 100));
+	AssertDouble(1000.0 + TEST_SOUND_VOICE_GLIDE, pVoice->GetPosition(), 6);
+	cMixer.Mix(480);
+	AssertInt(0, cMixer.Left(0));
+	AssertDouble(1000.0 + TEST_SOUND_VOICE_GLIDE, pVoice->GetPosition(), 6);
+	AssertSize(1, cMixer.mpMixer->NumVoices());
+
+	pVoice->SetPaused(false);
+	cMixer.Mix(480);
+	AssertInt(0, cMixer.Left(0));
+	AssertTrue(cMixer.LargestStep(480) <= 6);
+	cMixer.Mix(10);
+	AssertInt(1000 + TEST_SOUND_VOICE_GLIDE + 480, cMixer.Left(0));
+
+	pVoice = NULL;
+	cMixer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A fade out goes straight down over the time it's given, whatever the
+// blocks are, and then the voice has finished.  One that hasn't been heard,
+// or is paused, finishes at once.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoiceFadeOut(Ptr<CWinRefSoundFactory> pSoundFactory)
+{
+	CTestVoiceMixer			cMixer;
+	Ptr<CSoundCelVoice>		pVoice;
+
+	cMixer.Init(pSoundFactory);
+	pVoice = MakeLevelVoice(TEST_SOUND_VOICE_LEVEL, TEST_SOUND_VOICE_LEVEL, true);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(100);
+	pVoice->FadeOut(10);
+	AssertTrue(pVoice->IsFadingOut());
+	cMixer.Mix(300);
+	AssertInt(8192, cMixer.Left(0));
+	AssertInt(4096, cMixer.Left(240));
+	AssertFalse(pVoice->IsFinished());
+	pVoice->FadeOut(1000);  //It's already on its way.
+	cMixer.Mix(300);
+	AssertInt(3072, cMixer.Left(0));
+	AssertInt(0, cMixer.Left(180));
+	AssertTrue(cMixer.LargestStep(300) <= 18);
+	AssertTrue(pVoice->IsFinished());
+	AssertSize(0, cMixer.mpMixer->NumVoices());
+
+	pVoice = MakeLevelVoice(TEST_SOUND_VOICE_LEVEL, TEST_SOUND_VOICE_LEVEL, true);
+	cMixer.mpMixer->AddVoice(pVoice);
+	pVoice->FadeOut(10);
+	cMixer.Mix(10);
+	AssertInt(0, cMixer.Left(0));
+	AssertTrue(pVoice->IsFinished());
+
+	pVoice = MakeLevelVoice(TEST_SOUND_VOICE_LEVEL, TEST_SOUND_VOICE_LEVEL, true);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(10);
+	pVoice->SetPaused(true);
+	cMixer.Mix(480);
+	pVoice->FadeOut(1000);
+	cMixer.Mix(10);
+	AssertInt(0, cMixer.Left(0));
+	AssertTrue(pVoice->IsFinished());
+
+	pVoice = NULL;
+	cMixer.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// With no output on the host voices still play, unheard, and finish.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoiceNoOutput(void)
+{
+	Ptr<CWinRefSoundFactory>	pSoundFactory;
+	CTestVoiceMixer				cMixer;
+	Ptr<CSoundCelVoice>			pVoice;
+
+	pSoundFactory = OTMalloc<CWinRefSoundFactory>(&gcMemoryAllocator, false);
+	cMixer.Init(pSoundFactory);
+	AssertFalse(cMixer.mpMixer->IsOpen());
+	pVoice = MakeLevelVoice(TEST_SOUND_VOICE_LEVEL, TEST_SOUND_VOICE_LEVEL, false);
+	cMixer.mpMixer->AddVoice(pVoice);
+	cMixer.Mix(TEST_SOUND_VOICE_FRAMES - 10);
+	AssertDouble(TEST_SOUND_VOICE_FRAMES - 10, pVoice->GetPosition(), 6);
+	AssertFalse(pVoice->IsFinished());
+	cMixer.Mix(20);
+	AssertTrue(pVoice->IsFinished());
+	AssertSize(0, cMixer.mpMixer->NumVoices());
+	AssertLong(TEST_SOUND_VOICE_FRAMES + 10, cMixer.mpMixer->NumFramesMixed());
+	AssertLSize(0, cMixer.mpcOutput->NumWrittenFrames());
+
+	pVoice = NULL;
+	cMixer.Kill();
+	pSoundFactory = NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoice(void)
+{
+	Ptr<CWinRefSoundFactory>	pSoundFactory;
+
+	BeginTests();
+	ObjectsInit();
+
+	TestSoundGlide();
+	pSoundFactory = OTMalloc<CWinRefSoundFactory>(&gcMemoryAllocator);
+	TestSoundVoiceVolume(pSoundFactory);
+	TestSoundVoicePan(pSoundFactory);
+	TestSoundVoicePitch(pSoundFactory);
+	TestSoundVoicePause(pSoundFactory);
+	TestSoundVoiceFadeOut(pSoundFactory);
+	pSoundFactory = NULL;
+	TestSoundVoiceNoOutput();
+
+	ObjectsFlush();
+	ObjectsKill();
+	TestStatistics();
+}
+

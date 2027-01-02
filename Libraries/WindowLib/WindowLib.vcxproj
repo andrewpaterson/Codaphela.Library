@@ -204,6 +204,7 @@
     <ClInclude Include="NativeSoundFactory.h" />
     <ClInclude Include="NativeSoundMixer.h" />
     <ClInclude Include="SoundMixer.h" />
+    <ClInclude Include="SoundGlide.h" />
     <ClInclude Include="SoundVoice.h" />
     <ClInclude Include="SoundCelVoice.h" />
     <ClInclude Include="SoundStreamVoice.h" />
@@ -378,6 +379,7 @@
     <ClCompile Include="NativeSoundFactory.cpp" />
     <ClCompile Include="NativeSoundMixer.cpp" />
     <ClCompile Include="SoundMixer.cpp" />
+    <ClCompile Include="SoundGlide.cpp" />
     <ClCompile Include="SoundVoice.cpp" />
     <ClCompile Include="SoundCelVoice.cpp" />
     <ClCompile Include="SoundStreamVoice.cpp" />
@@ -428,12 +430,14 @@
     <None Include="Docs\libraries\windowlib\rich-view.md" />
     <None Include="Docs\libraries\windowlib\drawing.md" />
     <None Include="Docs\libraries\windowlib\input.md" />
+    <None Include="Docs\libraries\windowlib\sound.md" />
     <None Include="Docs\libraries\windowlib\backends.md" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Vulkan.txt" />
     <None Include="RootedBuildPlan.txt" />
     <None Include="WindowThreads.txt" />
+    <None Include="SoundPlan.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
