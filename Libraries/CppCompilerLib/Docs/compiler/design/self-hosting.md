@@ -43,6 +43,11 @@ image's hash and its map compared before and after.
   their functions' code under keys of their own (`#!case TestCPP65SpillUnits`).  Code that can't be read back, or that
   there is no memory for, is an error of the unit's and never left out of its object
   ([`CCPP65Assembly::IsWhole`], `#!case TestCPP65SpillNotWhole`).  The index tree is to go on the SDRAM block device.
+- **Objects are linked from their files** ([`CAsm65Object::UseFile`]).  A unit's object is written as soon as it is
+  compiled, and the linker reads what it needs of each, a part at a time
+  ([Objects in files](assembler.md#objects-in-files)).  Linking ModPlay's 893 objects took at
+  most 74MB, where it had taken 309MB, and the kernal's 27MB, where it had taken 127MB (64 bit, 2027-01-02).
+- **Assembly files are read a block at a time** ([`CAsmFileSource`]): the `.asm` units and the files they include.
 - **A unit is preprocessed just before it is compiled**, and its tokens and file are let go after
   ([`CProject::ProcessUnit`]).
 - **Lazy headers** ([`CCPPHeaderIndex`], [`CCPPSyntaxLazyDeclaration`], [`CCPPScope::LoadLazy`]): a header's
@@ -73,13 +78,17 @@ The first two stop it running at all; the rest, fitting the machine.
 at most.  The preprocessor's [`CArrayPreprocessedTokens`] is a natural [`CArrayTemplate`] of 28 byte tokens, about
 2,300 of them, where real units have 30,000 to 380,000; the parser's token pointers ([`CCTArrayTokens`]) stop at
 about 16,000, maps at about 16,000 entries, and the units' declaration arrays, symbol tables, the assembler's token
-arrays and its segments' bytes are likely past it too.  They need the large arrays ([`CArrayLargeTemplate`] and the
-others) or collections in chunks.  This is needed whatever else is decided.
+arrays and its segments' bytes are likely past it too.  Of ModPlay's 846 compiled objects 177 are bigger than 64KB, even
+without debug records, so nothing may hold a whole object in one natural array.
+They need the large arrays ([`CArrayLargeTemplate`] and the others) or collections in chunks.  This is needed
+whatever else is decided.
 
-### The preprocessor's platform
+### Code only Windows and Linux have
 
-[`CCPPPreprocessor::InitPlatformSpecific`] is defined only for Windows and Linux hosts, so a
-W65C816 build of the preprocessor has none.
+- [`CCPPPreprocessor::InitPlatformSpecific`]: a W65C816 build of the preprocessor has none.
+- [`ReadFileStamp`], a file's size and time.  [`CAsmFileSource`] and [`CAsm65Object::UseFile`] use it to find out
+  whether a file changed while it was being read, so neither the assembler's files nor the linker's objects can be read
+  on a W65C816 yet.
 
 ### Code size
 
@@ -95,7 +104,8 @@ object.  Candidates:
 - the header cache's tokens on the spill store, so they aren't all held in memory;
 - a smaller [`SPreprocessedToken`] (24 bytes without restructuring the preprocessor);
 - each function's IR on the spill store, instead of the whole unit's kept for inlining across its functions;
-- the linker's memory for about 800 units' objects and the map;
+- the linker's memory: with the objects in files, what is left is mostly the program and its debug info, which are made
+  whole before they are written, and the names of the objects linked, for the map;
 - the lazy header gaps: class definitions after a forward declaration (about 2.8M tokens; the generator's class
   registry would have to cope with classes loaded late), friend declarations (0.5M), and `Codabase.cpp`, which
   was bigger lazy (51MB) than eager (49MB), unexplained.
@@ -104,6 +114,53 @@ object.  Candidates:
 
 Speed is unmeasured.  A big unit takes about half a second on the host, so on a W65C816 at a few MHz a unit
 may take minutes to hours.
+
+## Separate programs
+
+Today one program compiles, assembles and links ([Files between the stages](../inside.md#files-between-the-stages)).
+As three programs each would need only its own stage's memory, and the assembler and the linker could run on the HCP65
+before the compiler fits.  None of the three is built.  `ObjectFilesPlan.txt` has them as its step 7, on the PC first,
+and running the assembler and then the linker on the HCP65 as its step 8.
+
+### Assembler
+
+Its input is ready: a listing has everything the assembler needs.  All 1,925 listings of ModPlay and DRGView were
+assembled from their files, and each gave the object the build had made, byte for byte.  One after another they took at
+most 47MB (64 bit, 2027-01-02).  Besides the file, it has to be told:
+
+- the processor, as the two have different assemblers;
+- the object's name, which is written in the object;
+- for a `.asm` unit, the folder its includes are relative to, and its own path, which makes its lines source lines.
+
+### Linker
+
+It can read its objects from files already.  The rest of what it is given is in memory today, and would need a file:
+
+- **The objects and their order**, and which of them are libraries, so linked only if something needs them.
+- **The settings**: the addresses, the limit, late and seldom code, whether floats are allowed, and whether missing names
+  are stubbed ([`CCPPProgramLinker`]).
+- **The functions C++ calls and tests for an exception**, and which objects were compiled from C++.  The link fails if
+  such a function is assembly ([`CCPPProgramLinker::CheckTested`]).  The records kept for the next build have the
+  functions tested already.
+- **The objects that have no file**: the start up, the runtime, the maths tables and the `.asm` units.  The assembler
+  would write these like any other.
+
+What [`CHCP65Build`] does after a link, making the executable, module or image, belongs to this program too.
+
+### Compiler
+
+Units aren't compiled apart from each other: each takes its turn to give the units after it its small functions, which
+they inline ([`CIRImports`]).  There are two ways to keep that:
+
+- One compiler program compiles all the units and writes an assembly file for each.  The compiled code stays the same.
+- One run a unit needs the least memory, but the small functions then have to go from run to run in files.  A build
+  already writes what each unit exported, for the next build to use ([`SIRImportsTurn`]).
+
+### What it costs
+
+On the PC nothing gets faster, and it probably gets slower: assembly and objects would always be written and read back.
+So the three would be built beside `hcp65build`, from the same libraries, and not replace it.  They don't make the
+compiler fit either: the biggest unit's [46MB](#data-per-unit) and the [code size](#code-size) stay as they are.
 
 ## Measuring
 
@@ -119,4 +176,6 @@ against new.  The process's peak on the host was 212MB before the lazy header wo
   compiling one small unit) built for the W65C816 and run on the simulator with 16MB or more, so the list above becomes
   a list of failures.
 - Every item under [What blocks it](#what-blocks-it), and first the choice on [code size](#code-size).
+- The three [separate programs](#separate-programs).  Proposed and not confirmed: the assembler is built first, then the
+  linker, then one compiler program for all the units, and `hcp65build` stays as it is.
 - The survey program isn't in a repository.

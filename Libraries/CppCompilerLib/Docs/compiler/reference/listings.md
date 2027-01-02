@@ -12,7 +12,7 @@ make them.
 <!-- tests TestCPP65GeneratorListing -->
 
 `hcp65build` writes a listing of every C++ unit it compiles, so the IDE's builds always have them.
-A solution's go in `Listing/<platform>/<configuration>` beside it, emptied when the build starts;
+A solution's go in `Listing/<platform>/<configuration>` beside it;
 a plain command line's go where `-listings` says ([Building Programs](../building.md)).  Both are
 written with the line table on, so the listings carry the `.line` directives the IDE needs
 ([Listing index](#listing-index)).  A program that drives the compiler from C++ asks for
@@ -20,12 +20,27 @@ them with [`CCPP65Builder::SetListingDirectory`], and for the line table with
 [`CCPP65Builder::SetLineTable`].  The compiler's test suites take a directory from
 `TEST_PROJECT65_LISTINGS` and `TEST_CPP_CONFORMANCE_LISTINGS`.
 
-A listing is named for its unit: the unit's file name with `.lst` in place of its extension, so
-`Listed.cpp` is listed as `Listed.lst` (`#!case TestCPP65GeneratorListing`).  Every listing of a
-build is in the one directory, with no sub directories.  So two units of one name in different
-directories (`A/Util.cpp` and `B/Util.cpp`) are both listed as `Util.lst`, and the one written last
-is the one kept.  This is on purpose: units of one name have to be given other names for both to be
-listed.
+A listing is named for its unit: the unit's file name with `.lst` in place of its extension.  Where
+it is in the listing directory depends on how the unit reached the builder
+([`CCPPBuild::GetListingPath`]):
+
+- **A project's unit** is in a folder with its project's name, at the unit's path in the project.
+  `Chars.cpp` of BaseLib is listed as `BaseLib/Chars.lst`, and its `Sub/Chars.cpp` would be
+  `BaseLib/Sub/Chars.lst`.  So units of one name in two projects, or in two folders of one, are all
+  listed (`#!case TestCPP65JobsSameNames`).
+- **A source given as text** is in no project, and its listing is directly in the directory:
+  `Listed.cpp` is `Listed.lst` (`#!case TestCPP65GeneratorListing`).
+
+Two units of one folder whose names differ only in the extension, `Util.c` and `Util.cpp`, have one
+listing between them, the last one written.
+
+What was in the directory before is cleared in one of two ways:
+
+- A build that can use the last build's objects deletes the `.lst` files that are none of its
+  units', in the folders too, and leaves every other file.
+- Any other build by `hcp65build` or the IDE deletes the whole directory first, whatever is in it: a
+  solution's build with `-rebuild`, and a plain command line that compiles without linking a program.
+  So don't give `-listings` a directory that holds anything else.
 
 Every way a unit reaches the builder is listed: a project's units, a source given as text, and a
 unit linked in with [`CCPP65Builder::LinkWith`].  These units have no listing:

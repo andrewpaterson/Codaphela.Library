@@ -136,8 +136,9 @@ Each back end turns IR into assembly text:
 
 Both back ends then tidy their assembly: [Peephole Passes](peephole.md) describes each pass.
 
-The assembly goes straight to the processor's assembler in memory.  With a listing directory set,
-it is also written out as a `.lst` file with each C++ line as a comment, in a folder with the unit's
+The assembly goes to the processor's assembler a line at a time, out of the store the compiler keeps
+it in ([Files between the stages](#files-between-the-stages)).  With a listing directory set, it is
+also written out as a `.lst` file with each C++ line as a comment, in a folder with the unit's
 library's name.
 
 ## Building a program
@@ -175,6 +176,24 @@ directory, by their full paths, or by a path out of the directory and back: each
 target until its caller gives it one ([`CCPP65Builder::SetTarget`]): until then it adds and builds
 nothing, and says so in its errors; so too with a target that has no linker, as the host's has none
 (`#!case TestCPP65JobsNoTarget`).
+
+## Files between the stages
+
+Compiling, assembling and linking are stages of one program, [`CCPP65Builder`], which `hcp65build`
+and the IDE both drive.  What one stage gives the next is partly in memory and partly in files:
+
+| From | To | What | Where it is |
+|---|---|---|---|
+| Back end | Assembler | A unit's assembly | The spill store ([`CCPP65Assembly`]): in memory, or in the directory [`CCPP65Builder::SetSpillDirectory`] names |
+| Back end | A person, the IDE | The same assembly with the C++ lines as comments | The listing, `BaseLib/Chars.lst`.  A build never assembles it |
+| A `.asm` file, and the files it includes | Assembler | Hand-written assembly | The files themselves, a block at a time ([`CAsmFileSource`]) |
+| Assembler | Linker | A unit's [object](reference/object-format.md) | With a units directory, a file, of which the linker reads what it needs.  Without one, memory |
+| Assembler | Linker | The objects of assembly and of sources given as text | Memory |
+| A unit | The units after it | Its small functions, to inline | Memory ([`CIRImports`]), and a record beside its object for the next build |
+
+So the linker doesn't read listings: it joins objects, and each object was assembled from the text its
+listing shows.  Assembling a listing gives the same object.  How the three stages could be three
+programs is on [Self-Hosting](design/self-hosting.md#separate-programs).
 
 ## What gets measured
 

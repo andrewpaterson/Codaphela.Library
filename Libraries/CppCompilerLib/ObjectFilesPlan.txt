@@ -1,5 +1,5 @@
 Status: in progress 2027-01-02 — steps 1 to 4 built, the faster compiler, and steps 5 and 6, linking from files and assembly files; 7 and 8, separate programs and the HCP65, not started
-Next: step 7, separate programs
+Next: step 7, separate programs, kept open by the user 2027-01-02
 Waiting on the user: a go for step 7
 
 Assembly and object files for the compiler
@@ -118,6 +118,12 @@ B. Less memory, for the HCP65; no faster on the PC
      hcp65build still assembles a unit from the compiler's spill store, and a build without listings writes no
      assembly files.  Step 7's assembler will read them from the files.
   7. Separate programs.  Compile, assemble and link as three programs, on the PC first.
+     Design/self-hosting.md, "Separate programs", says what each has and what it lacks.  Proposed, not confirmed:
+       a. The assembler: one assembly file to one object file.
+       b. The linker: the objects, and a file of what it is told in memory today.
+       c. The compiler: one program for all the units, as they inline each other's small functions.
+     hcp65build stays as it is, with the three beside it from the same libraries.  Each part must give hcp65build's
+     bytes.
   8. On the HCP65.  Run the assembler on the emulator with one real unit, then the linker.
 
 
