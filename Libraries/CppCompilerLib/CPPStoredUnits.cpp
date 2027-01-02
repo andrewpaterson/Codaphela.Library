@@ -20,17 +20,14 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
 #include "BaseLib/FileBasic.h"
-#include "BaseLib/DiskFile.h"
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/FileUtil.h"
-#include "BaseLib/FNVHash.h"
 #include "CPPStoredUnits.h"
 
 
 //Changed when what the index has, or what it means, changes.
 #define CPP_STORED_UNITS_MAGIC		"CPPStoredUnits 2"
 #define CPP_STORED_UNITS_INDEX		"Units"
-#define CPP_STORED_UNITS_OBJECT		"o65"
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -214,7 +211,7 @@ bool SCPPStoredUnit::Read(CFileReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CCPPStoredUnits::Init(void)
 {
-	mszDirectory.Init();
+	mcFiles.Init();
 	mszMadeWith.Init();
 	mapsUnits.Init();
 	mmNames.Init();
@@ -229,7 +226,7 @@ void CCPPStoredUnits::Kill(void)
 {
 	KillUnits();
 	mszMadeWith.Kill();
-	mszDirectory.Kill();
+	mcFiles.Kill();
 }
 
 
@@ -263,12 +260,12 @@ void CCPPStoredUnits::KillUnits(void)
 //////////////////////////////////////////////////////////////////////////
 void CCPPStoredUnits::SetDirectory(const char* szDirectory, const char* szMadeWith)
 {
-	mszDirectory.Set(szDirectory);
+	mcFiles.SetDirectory(szDirectory);
 	mszMadeWith.Set(szMadeWith);
 }
 
 
-bool CCPPStoredUnits::HasDirectory(void) { return !mszDirectory.Empty(); }
+bool CCPPStoredUnits::HasDirectory(void) { return mcFiles.HasDirectory(); }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -278,9 +275,7 @@ bool CCPPStoredUnits::HasDirectory(void) { return !mszDirectory.Empty(); }
 //////////////////////////////////////////////////////////////////////////
 void CCPPStoredUnits::MakeDirectory(void)
 {
-	CFileUtil	cFileUtil;
-
-	cFileUtil.TouchDir(mszDirectory.Text());
+	mcFiles.MakeDirectory();
 }
 
 
@@ -357,88 +352,32 @@ void CCPPStoredUnits::IndexPath(CChars* pszDest)
 {
 	CFileUtil	cFileUtil;
 
-	pszDest->Append(mszDirectory);
+	pszDest->Append(mcFiles.GetDirectory());
 	cFileUtil.AppendToPath(pszDest, CPP_STORED_UNITS_INDEX);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The file of psUnit's object: named after its source, for a person, and a
-// hash of its whole name, as two units' sources can have one name.
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPStoredUnits::ObjectPath(SCPPStoredUnit* psUnit, CChars* pszDest)
-{
-	CFileUtil	cFileUtil;
-	CChars		szFile;
-
-	szFile.Init(FindPathFileName(psUnit->szName.Text()));
-	cFileUtil.RemoveExtension(&szFile);
-	szFile.Append('-')->AppendHex(FNVHash64(psUnit->szName.Text(), psUnit->szName.Length()), 16)->Append('.')->Append(CPP_STORED_UNITS_OBJECT);
-	pszDest->Append(mszDirectory);
-	cFileUtil.AppendToPath(pszDest, szFile.Text());
-	szFile.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// psUnit's object, from its file into pcObject, which is empty.  False if
-// the file isn't the one the index was written with.
+// psUnit's object into pcObject, which is empty.  False if its file isn't the
+// one the index was written with.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPStoredUnits::ReadObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject)
 {
-	CFileUtil	cFileUtil;
-	CChars		szPath;
-	void*		pvBytes;
-	size		uiLength;
-	bool		bResult;
-
-	szPath.Init();
-	ObjectPath(psUnit, &szPath);
-	pvBytes = cFileUtil.ReadAll(szPath.Text(), &uiLength);
-	szPath.Kill();
-	bResult = pvBytes && (FNVHash64(pvBytes, uiLength) == psUnit->ulliObject) && pcObject->ReadBytes(pvBytes, uiLength);
-	SafeFree(pvBytes);
-	return bResult;
+	return mcFiles.ReadObject(psUnit->szName.Text(), psUnit->ulliObject, pcObject);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Writes pcObject to the file of psUnit's object, in place of the one there,
-// and keeps its hash with the unit.  Several threads may, but each its own
-// unit's.
+// Writes psUnit's object, its bytes pacBytes, and keeps its hash with the
+// unit.  Several threads may, but each its own unit's.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPStoredUnits::WriteObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject)
+bool CCPPStoredUnits::WriteObject(SCPPStoredUnit* psUnit, CArrayUint8* pacBytes)
 {
-	CArrayUint8	acBytes;
-	CChars		szPath;
-	CFileBasic	cFile;
-	bool		bResult;
-
-	acBytes.Init();
-	bResult = pcObject->WriteBytes(&acBytes);
-	if (bResult)
-	{
-		szPath.Init();
-		ObjectPath(psUnit, &szPath);
-		cFile.Init(DiskFile(szPath.Text()));
-		bResult = cFile.Open(EFM_Write_Replace);
-		if (bResult)
-		{
-			bResult = cFile.WriteData(acBytes.GetData(), acBytes.NumElements());
-			bResult &= cFile.Close();
-		}
-		cFile.Kill();
-		szPath.Kill();
-		psUnit->ulliObject = FNVHash64(acBytes.GetData(), acBytes.NumElements());
-	}
-	acBytes.Kill();
-	return bResult;
+	return mcFiles.WriteObject(psUnit->szName.Text(), pacBytes, &psUnit->ulliObject);
 }
 
 
@@ -450,37 +389,24 @@ bool CCPPStoredUnits::WriteObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPStoredUnits::Read(void)
 {
-	CFileUtil	cFileUtil;
 	CFileBasic	cMemory;
+	CArrayUint8	acBytes;
 	CChars		szPath;
-	uint8*		puiBytes;
-	uint64		ulliHash;
-	size		uiLength;
 	bool		bResult;
 
 	szPath.Init();
 	IndexPath(&szPath);
-	puiBytes = cFileUtil.Exists(szPath.Text()) ? (uint8*)cFileUtil.ReadAll(szPath.Text(), &uiLength) : NULL;
+	acBytes.Init();
+	bResult = CCPPUnitFiles::ReadChecked(szPath.Text(), &acBytes);
 	szPath.Kill();
-	if (!puiBytes)
-	{
-		return false;
-	}
-	bResult = uiLength > sizeof(uint64);
 	if (bResult)
 	{
-		memcpy(&ulliHash, puiBytes, sizeof(uint64));
-		uiLength -= sizeof(uint64);
-		bResult = FNVHash64(puiBytes + sizeof(uint64), uiLength) == ulliHash;
-	}
-	if (bResult)
-	{
-		cMemory.Init(MemoryFile(puiBytes + sizeof(uint64), uiLength));
+		cMemory.Init(MemoryFile(acBytes.GetData(), acBytes.NumElements()));
 		bResult = cMemory.Open(EFM_Read) && ReadUnits(&cMemory);
 		cMemory.Close();
 		cMemory.Kill();
 	}
-	free(puiBytes);
+	acBytes.Kill();
 	if (!bResult)
 	{
 		RemoveAll();
@@ -539,40 +465,16 @@ bool CCPPStoredUnits::ReadUnits(CFileReader* pcFile)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPStoredUnits::Write(void)
 {
-	CFileBasic		cFile;
-	CMemoryFile*	pcMemoryFile;
-	CFileBasic		cMemory;
-	CFileUtil		cFileUtil;
+	CCPPCheckedFile	cFile;
 	CChars			szPath;
-	uint64			ulliHash;
-	lsize			uiLength;
 	bool			bResult;
 
-	pcMemoryFile = MemoryFile();
-	cMemory.Init(pcMemoryFile);
-	bResult = cMemory.Open(EFM_Write_Replace) && WriteUnits(&cMemory);
-	if (bResult)
-	{
-		uiLength = pcMemoryFile->GetBufferSize();
-		ulliHash = FNVHash64(pcMemoryFile->GetBufferPointer(), uiLength);
-		szPath.Init();
-		IndexPath(&szPath);
-		cFile.Init(DiskFile(szPath.Text()));
-		bResult = cFile.Open(EFM_Write_Replace);
-		if (bResult)
-		{
-			bResult = cFile.WriteData(&ulliHash, sizeof(uint64)) && cFile.WriteData(pcMemoryFile->GetBufferPointer(), uiLength);
-			bResult &= cFile.Close();
-		}
-		cFile.Kill();
-		if (!bResult)
-		{
-			cFileUtil.Delete(szPath.Text());
-		}
-		szPath.Kill();
-	}
-	cMemory.Close();
-	cMemory.Kill();
+	szPath.Init();
+	IndexPath(&szPath);
+	cFile.Init();
+	bResult = WriteUnits(cFile.GetWriter()) && cFile.Write(szPath.Text());
+	cFile.Kill();
+	szPath.Kill();
 	DeleteOtherObjects();
 	return bResult;
 }
@@ -606,7 +508,6 @@ bool CCPPStoredUnits::WriteUnits(CFileWriter* pcFile)
 //////////////////////////////////////////////////////////////////////////
 void CCPPStoredUnits::DeleteOtherObjects(void)
 {
-	CFileUtil			cFileUtil;
 	CHashSetString<>	cKept;
 	CChars				szPath;
 	size				ui;
@@ -616,36 +517,10 @@ void CCPPStoredUnits::DeleteOtherObjects(void)
 	for (ui = 0; ui < mapsUnits.NumElements(); ui++)
 	{
 		szPath.Init();
-		ObjectPath(mapsUnits.GetPtr(ui), &szPath);
-		cFileUtil.RemovePath(&szPath);
-		cKept.FindOrAddIndex(szPath.Text());
+		mcFiles.GetPath(mapsUnits.GetPtr(ui)->szName.Text(), CPP_UNIT_FILES_OBJECT, &szPath);
+		cKept.FindOrAddIndex(FindPathFileName(szPath.Text()));
 		szPath.Kill();
 	}
-	DeleteOtherFiles(mszDirectory.Text(), &cKept);
+	mcFiles.DeleteOthers(&cKept);
 	cKept.Kill();
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Deletes the files in szDirectory, not those in folders in it, whose names
-// aren't in pcKept.
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPStoredUnits::DeleteOtherFiles(const char* szDirectory, CHashSetString<>* pcKept)
-{
-	CFileUtil	cFileUtil;
-	CArrayChars	aszFiles;
-	size		ui;
-
-	aszFiles.Init();
-	cFileUtil.FindAllFiles(szDirectory, &aszFiles);
-	for (ui = 0; ui < aszFiles.NumElements(); ui++)
-	{
-		if (!pcKept->HasKey(FindPathFileName(aszFiles.GetText(ui))))
-		{
-			cFileUtil.Delete(aszFiles.GetText(ui));
-		}
-	}
-	aszFiles.Kill();
 }

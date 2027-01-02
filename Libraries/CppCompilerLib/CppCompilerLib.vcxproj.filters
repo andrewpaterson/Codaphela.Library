@@ -72,6 +72,9 @@
     <ClCompile Include="CPPStoredUnits.cpp">
       <Filter>Source\Build\Unit</Filter>
     </ClCompile>
+    <ClCompile Include="CPPUnitFiles.cpp">
+      <Filter>Source\Build\Unit</Filter>
+    </ClCompile>
     <ClCompile Include="CPPUnitSchedule.cpp">
       <Filter>Source\Build\Unit</Filter>
     </ClCompile>
@@ -963,6 +966,9 @@
       <Filter>Source\Build</Filter>
     </ClInclude>
     <ClInclude Include="CPPStoredUnits.h">
+      <Filter>Source\Build\Unit</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPUnitFiles.h">
       <Filter>Source\Build\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPPUnitSchedule.h">

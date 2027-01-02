@@ -651,7 +651,7 @@ void CCPPUnitSchedule::DeleteOtherListings(void)
 		}
 		szName.Kill();
 	}
-	CCPPStoredUnits::DeleteOtherFiles(mpcBuild->GetListingDirectory(), &cKept);
+	CCPPUnitFiles::DeleteOthers(mpcBuild->GetListingDirectory(), &cKept);
 	cKept.Kill();
 }
 
@@ -1037,12 +1037,15 @@ void CCPPUnitSchedule::WriteStored(CArrayCPP65CompiledUnits* papsUnits, CJobs* p
 void CCPPUnitSchedule::WriteObjectJob(void* pvUnit)
 {
 	SCPP65CompiledUnit*	psUnit;
+	CArrayUint8			acObject;
 
 	psUnit = (SCPP65CompiledUnit*)pvUnit;
-	if (!psUnit->pcSchedule->mcStored.WriteObject(psUnit->psStored, psUnit->pcObject))
+	acObject.Init();
+	if (!psUnit->pcObject->WriteBytes(&acObject) || !psUnit->pcSchedule->mcStored.WriteObject(psUnit->psStored, &acObject))
 	{
 		ForgetStored(&psUnit->psStored);
 	}
+	acObject.Kill();
 	psUnit->pcSchedule->UnitFinished();
 }
 

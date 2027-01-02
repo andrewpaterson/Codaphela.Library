@@ -26,9 +26,8 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/FileReader.h"
 #include "BaseLib/FileWriter.h"
 #include "BaseLib/HashMapString.h"
-#include "BaseLib/HashSetString.h"
 #include "BaseLib/DirectoryWatcher.h"
-#include "AssemblerLib/AsmObject.h"
+#include "CPPUnitFiles.h"
 #include "IRImportsTurn.h"
 
 
@@ -80,7 +79,7 @@ struct SCPPStoredUnit
 class CCPPStoredUnits
 {
 protected:
-	CChars								mszDirectory;	//Empty for none: nothing is kept.
+	CCPPUnitFiles						mcFiles;		//With no folder nothing is kept.
 	CChars								mszMadeWith;
 	CArrayTemplatePtr<SCPPStoredUnit>	mapsUnits;		//NULL for one that was taken.
 	CHashMapString<size>				mmNames;		//Each one's index in mapsUnits.
@@ -101,10 +100,7 @@ public:
 	size			NumUnits(void) const;
 
 	bool			ReadObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject);
-	bool			WriteObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject);
-	void			ObjectPath(SCPPStoredUnit* psUnit, CChars* pszDest);
-
-	static void		DeleteOtherFiles(const char* szDirectory, CHashSetString<>* pcKept);
+	bool			WriteObject(SCPPStoredUnit* psUnit, CArrayUint8* pacBytes);
 
 protected:
 	void			KillUnits(void);
