@@ -190,6 +190,7 @@ public:
 	void						SetCheckLayoutCache(bool bCheckLayoutCache);
 	void						Tick(int64 iUpdateTimeInMillieconds, int64 iTotalTimeInMillieconds);
 	void						Stop(void);
+	void						TakeOffScreen(void);
 	void						MoveLoopStarted(CNativeWindow* pcMoving);
 	void						MoveLoopPass(void);
 	void						MoveLoopEnded(void);

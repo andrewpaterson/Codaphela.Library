@@ -1982,6 +1982,18 @@ void CWindow::Stop(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Once Show has returned, the window goes from the screen now and not as it's
+// freed, which may be a while later.  Nothing if the close button took it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CWindow::TakeOffScreen(void)
+{
+	mpcNativeWindow->DestroyNativeWindow();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // Whether the platform's close button may close the window: what the
 // close approver answers, true without one.
 //
