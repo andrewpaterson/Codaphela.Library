@@ -1,5 +1,5 @@
-Status: steps 1-9 built and checked 2027-01-02, on the branch sound; not merged
-Next: listen to both games and both emulators, measure waveOut on the Windows PC, then merge
+Status: steps 1-9 built and checked 2027-01-02
+Next: listen to both emulators, and measure waveOut's delay on the Windows PC (question 4)
 
 Game audio for the Codaphela libraries (plan, 2027-01-02)
 =========================================================
@@ -122,7 +122,8 @@ Results, 2027-01-02:
 - The site builds strictly with the sound pages in it, and its checks pass.
 - CPU for each second of sound at 48,000Hz, before step 1 and after: one voice 0.67ms and 0.93ms, 32 voices 13.6ms and
   14.7ms, 64 voices 27.8ms and 29.6ms, so 3% of a core for 64.
-- Left: everything by ear (both games and both emulators), and waveOut measured on the Windows PC.
+- By ear: Into Oblivion X sounds great, and Melee's recordings are in.
+- Left: both emulators by ear, and waveOut measured on the Windows PC.
 
 
 Left out
