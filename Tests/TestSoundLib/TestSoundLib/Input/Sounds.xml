@@ -2,7 +2,7 @@
 	<Sound Name="Knock">
 		<Wave>Low.wav</Wave>
 	</Sound>
-	<Sound Name="Engine" Volume="0.5" VolumeVariation="0" Pitch="1.5" PitchVariation="0.25" Kind="Ambience" Priority="-2" Limit="0" GivesWay="Quietest" GapMs="0" Loop="true" Music="0.25">
+	<Sound Name="Engine" Volume="0.5" VolumeVariation="0" Pitch="1.5" PitchVariation="0.25" Kind="Ambience" Priority="-2" Limit="0" GivesWay="Quietest" GapMs="0" Loop="true" Music="0.25" Range="200" Near="30">
 		<Wave>Low.wav</Wave>
 		<Wave>High.wav</Wave>
 	</Sound>

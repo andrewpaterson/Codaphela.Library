@@ -40,6 +40,7 @@ void TestSoundBankRead(void)
 	AssertInt(30, psSettings->uiGapMs);
 	AssertFalse(psSettings->bLoop);
 	AssertDouble(1.0, psSettings->fMusic, 6);
+	AssertDouble(0.0, psSettings->fRange, 6);
 
 	pEngine = pBank->Find("Engine");
 	AssertSize(2, pEngine->NumSounds());
@@ -56,6 +57,8 @@ void TestSoundBankRead(void)
 	AssertInt(0, psSettings->uiGapMs);
 	AssertTrue(psSettings->bLoop);
 	AssertDouble(0.25, psSettings->fMusic, 6);
+	AssertDouble(200.0, psSettings->fRange, 6);
+	AssertDouble(30.0, psSettings->fNear, 6);
 
 	AssertTrue(pBank->Find("Bell").IsNull());
 	AssertFalse(pBank->Add(OTMalloc<CSoundDefinition>("Knock")));

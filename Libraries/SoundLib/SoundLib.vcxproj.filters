@@ -39,6 +39,9 @@
     <ClInclude Include="SoundFade.h">
       <Filter>Source\Playing</Filter>
     </ClInclude>
+    <ClInclude Include="SoundListener.h">
+      <Filter>Source\Playing</Filter>
+    </ClInclude>
     <ClInclude Include="SoundPlayer.h">
       <Filter>Source\Playing</Filter>
     </ClInclude>
@@ -65,6 +68,9 @@
     <ClCompile Include="SoundFade.cpp">
       <Filter>Source\Playing</Filter>
     </ClCompile>
+    <ClCompile Include="SoundListener.cpp">
+      <Filter>Source\Playing</Filter>
+    </ClCompile>
     <ClCompile Include="SoundPlayer.cpp">
       <Filter>Source\Playing</Filter>
     </ClCompile>
@@ -77,6 +83,9 @@
       <Filter>Docs\libraries\soundlib</Filter>
     </None>
     <None Include="Docs\libraries\soundlib\music.md">
+      <Filter>Docs\libraries\soundlib</Filter>
+    </None>
+    <None Include="Docs\libraries\soundlib\positions.md">
       <Filter>Docs\libraries\soundlib</Filter>
     </None>
   </ItemGroup>

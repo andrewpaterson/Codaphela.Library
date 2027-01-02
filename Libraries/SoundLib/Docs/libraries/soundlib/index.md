@@ -6,6 +6,7 @@ which recording, how loud, and what stops to make room.  The mixing is WindowLib
 
 | Page | Covers |
 |---|---|
+| [Sounds with a Place](positions.md) | the listener, distance, pan, and what's out of range |
 | [Music](music.md) | songs, cross-fades, turning the music down under a sound, and fading groups |
 
 | Class | Is |
@@ -14,6 +15,7 @@ which recording, how loud, and what stops to make room.  The mixing is WindowLib
 | [`CSoundBank`] | the game's sounds and songs by name, read from an XML file |
 | [`CSoundPlayer`] | plays them, and has the game's groups |
 | [`CPlayingSound`] | one being played, for the game to change |
+| [`CSoundListener`] | who hears them, and from where |
 | [`CMusicPlayer`] | the player's music |
 
 A game makes one player with its window's mixer, calls [`CSoundPlayer::Update`] each frame with the time since the last,
@@ -55,6 +57,8 @@ The WAVs are found from the file's folder.  With more than one, each play picks 
 | GivesWay | Oldest | at its limit, what stops: Oldest, Quietest, or New, which is then not played |
 | GapMs | 30 | asked for again within this, it's made louder rather than played again |
 | Loop | false | it goes on until it's stopped |
+| Range | 0 | how far off it can be heard, 0 from anywhere ([Distance](positions.md#distance)) |
+| Near | Range / 10 | it's at full volume this close |
 | Music | 1 | what the music is turned down to while it's heard ([Lowering the music](music.md#lowering-the-music)) |
 
 An attribute or a tag that isn't known is an error, as a misspelt one would otherwise do nothing and not say so.  A
@@ -67,7 +71,8 @@ menu's click, sets both to 0.
 
 [`CSoundPlayer::Play`] is for a sound that's asked for and forgotten.  [`CSoundPlayer::Start`] is for one the game goes on
 changing, such as an engine: it gives back a [`CPlayingSound`], whose volume and pitch can be set, and which can be paused,
-faded out and stopped.  Start gives NULL if the sound isn't played.
+faded out and stopped.  Start gives NULL if the sound isn't played.  One that loops is always given: while there's no room
+for it, it [goes on unheard](positions.md#out-of-range-and-out-of-room).
 
 A [`CPlayingSound`] keeps the definition's volume, this play's variation, the game's own volume and its copies apart and
 gives its voice their product.
@@ -96,7 +101,8 @@ A sound at its own limit stops another of the same, or isn't played, as its Give
 [`CSoundPlayer::SetLimit`]'s number are already heard (32 unless set), the one of the lowest priority stops, and among
 those the quietest.  If all of them are of a higher priority than the new one, the new one isn't played.
 
-What gives way fades out over 20 ms, so it doesn't click, and isn't counted while it does.
+What gives way fades out over 20 ms, so it doesn't click, and isn't counted while it does.  One that loops isn't stopped,
+but waits for room.
 
 ## Groups
 
@@ -118,5 +124,6 @@ isn't changed by what it sounds like.
 | Test | Covers |
 |---|---|
 | [`TestSoundLib/TestSoundBank.cpp`] | the file, and each thing that can be wrong with it |
+| [`TestSoundLib/TestSoundListener.cpp`], [`TestSoundLib/TestSoundPositions.cpp`] | sounds with a place |
 | [`TestSoundLib/TestMusicPlayer.cpp`] | the music and the groups' fades |
 | [`TestSoundLib/TestSoundPlayer.cpp`] | merging, limits, priorities, groups, variation, and playing with no mixer or no device |

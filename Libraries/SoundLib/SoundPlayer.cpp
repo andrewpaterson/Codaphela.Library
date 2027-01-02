@@ -81,6 +81,7 @@ void CSoundPlayer::PrivateInit(Ptr<CSoundMixer> pMixer)
 	mpMusic = OTMalloc<CMusicPlayer>(pMixer, mapGroups[SK_Music]);
 	maPlaying.Init();
 	muiLimit = SOUND_PLAYER_DEFAULT_LIMIT;
+	mcListener.Init();
 	miTime = 0;
 	mfSilentFrames = 0.0;
 	mpfSilent = pMixer.IsNull() ? (float64*)malloc(SOUND_PLAYER_SILENT_FRAMES * 4 * sizeof(float64)) : NULL;
@@ -109,6 +110,7 @@ void CSoundPlayer::Class(void)
 	M_Pointer(mpMusic);
 	M_Embedded(maPlaying);
 	U_Size(muiLimit);
+	U_Unknown(CSoundListener, mcListener);
 	U_Unknown(CRandom, mcRandom);
 	U_Int64(miTime);
 	U_Float64(mfSilentFrames);
@@ -141,6 +143,7 @@ void CSoundPlayer::Update(float64 fSeconds)
 		PlaySilently(fSeconds);
 	}
 	RemoveFinished();
+	Hear();
 	mpMusic->Update(fSeconds);
 	LowerMusic();
 	UpdateFades(fSeconds);
@@ -189,7 +192,7 @@ void CSoundPlayer::LowerMusic(void)
 	for (i = 0; i < maPlaying.NumElements(); i++)
 	{
 		pcPlaying = maPlaying.GetPlain(i);
-		if (pcPlaying->IsPlaying())
+		if (pcPlaying->IsHeard())
 		{
 			fMusic = fmin(fMusic, pcPlaying->GetDefinition()->GetSettings()->fMusic);
 		}
@@ -231,19 +234,30 @@ void CSoundPlayer::FadeGroup(ESoundKind eKind, float64 fTo, float64 fSeconds)
 //////////////////////////////////////////////////////////////////////////
 void CSoundPlayer::Play(Ptr<CSoundDefinition> pDefinition, float64 fVolume)
 {
+	PlayAt(pDefinition, NULL, fVolume);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At psPosition, or nowhere for NULL.  Nothing if it's out of range.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundPlayer::PlayAt(Ptr<CSoundDefinition> pDefinition, const SFloat32Vec3* psPosition, float64 fVolume)
+{
 	CPlayingSound*	pcPlaying;
 	size			i;
 
 	for (i = maPlaying.NumElements(); i > 0; i--)
 	{
 		pcPlaying = maPlaying.GetPlain(i - 1);
-		if (pcPlaying->CanMerge(&pDefinition, miTime))
+		if (pcPlaying->CanMerge(&pDefinition, miTime, psPosition, &mcListener))
 		{
 			pcPlaying->AddCopy(fVolume);
 			return;
 		}
 	}
-	Add(pDefinition, fVolume, true);
+	Add(pDefinition, psPosition, fVolume, true);
 }
 
 
@@ -254,7 +268,18 @@ void CSoundPlayer::Play(Ptr<CSoundDefinition> pDefinition, float64 fVolume)
 //////////////////////////////////////////////////////////////////////////
 Ptr<CPlayingSound> CSoundPlayer::Start(Ptr<CSoundDefinition> pDefinition, float64 fVolume)
 {
-	return Add(pDefinition, fVolume, false);
+	return Add(pDefinition, NULL, fVolume, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if it isn't played, as when it's out of range and doesn't loop.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CPlayingSound> CSoundPlayer::StartAt(Ptr<CSoundDefinition> pDefinition, const SFloat32Vec3* psPosition, float64 fVolume)
+{
+	return Add(pDefinition, psPosition, fVolume, false);
 }
 
 
@@ -262,23 +287,36 @@ Ptr<CPlayingSound> CSoundPlayer::Start(Ptr<CSoundDefinition> pDefinition, float6
 //
 //
 //////////////////////////////////////////////////////////////////////////
-Ptr<CPlayingSound> CSoundPlayer::Add(Ptr<CSoundDefinition> pDefinition, float64 fVolume, bool bMerges)
+Ptr<CPlayingSound> CSoundPlayer::Add(Ptr<CSoundDefinition> pDefinition, const SFloat32Vec3* psPosition, float64 fVolume, bool bMerges)
 {
 	SSoundSettings*			psSettings;
 	Ptr<CSoundCelVoice>		pVoice;
 	Ptr<CPlayingSound>		pPlaying;
 	size					uiSound;
+	bool					bHeard;
 
-	if ((pDefinition->NumSounds() == 0) || !MakeRoom(&pDefinition))
+	if (pDefinition->NumSounds() == 0)
 	{
 		return NULL;
 	}
 
 	psSettings = pDefinition->GetSettings();
+	bHeard = IsInRange(&pDefinition, psPosition) && MakeRoom(&pDefinition);
+	if (!bHeard && !psSettings->bLoop)
+	{
+		return NULL;
+	}
+
 	uiSound = (size)mcRandom.Next(0, (int32)pDefinition->NumSounds() - 1);
 	pVoice = OTMalloc<CSoundCelVoice>(pDefinition->GetSound(uiSound), psSettings->bLoop ? (lsize)0 : (lsize)SOUND_CEL_NO_LOOP);
 	pVoice->SetGroup(mapGroups[psSettings->eKind]);
 	pPlaying = OTMalloc<CPlayingSound>(pDefinition, pVoice, miTime, Vary(psSettings->fVolume, psSettings->fVolumeVariation), Vary(psSettings->fPitch, psSettings->fPitchVariation), fVolume, bMerges);
+	if (psPosition)
+	{
+		pPlaying->SetPosition(psPosition);
+		pPlaying->Hear(&mcListener);
+	}
+	pPlaying->SetWaiting(!bHeard);
 	maPlaying.Add(pPlaying);
 	if (mpMixer.IsNotNull())
 	{
@@ -303,9 +341,106 @@ float64 CSoundPlayer::Vary(float64 fValue, float64 fVariation)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether another of pcDefinition may be played, after fading out what
-// gives way to it: one of the same at its own limit, and the least of them
-// all at the player's.
+// psPosition is NULL for a sound that's nowhere, which is always heard.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSoundPlayer::IsInRange(CSoundDefinition* pcDefinition, const SFloat32Vec3* psPosition) const
+{
+	SHeardSound		sHeard;
+	SFloat32Vec3	sStill;
+
+	if (psPosition == NULL)
+	{
+		return true;
+	}
+	sStill.Init(0.0f, 0.0f, 0.0f);
+	mcListener.Hear(psPosition, &sStill, pcDefinition->GetSettings(), &sHeard);
+	return sHeard.fDistance > 0.0;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Each that's somewhere is heard from where it is now.  One that loops and
+// has come into range then waits, as one that gave way does, for room.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundPlayer::Hear(void)
+{
+	CPlayingSound*	pcPlaying;
+	size			i;
+
+	for (i = 0; i < maPlaying.NumElements(); i++)
+	{
+		pcPlaying = maPlaying.GetPlain(i);
+		pcPlaying->Hear(&mcListener);
+		if (!pcPlaying->IsInRange() && pcPlaying->GetDefinition()->GetSettings()->bLoop)
+		{
+			pcPlaying->SetWaiting(true);
+		}
+	}
+
+	for (i = 0; i < maPlaying.NumElements(); i++)
+	{
+		pcPlaying = maPlaying.GetPlain(i);
+		if (pcPlaying->IsWaiting() && pcPlaying->IsPlaying() && pcPlaying->IsInRange() && TakePlace(pcPlaying))
+		{
+			pcPlaying->SetWaiting(false);
+		}
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether there's room for one that waits, after taking the place of a
+// quieter one of the same at its limit, or of one of a lower priority or
+// quieter at the player's.  It must be a good deal louder, or two much alike
+// would take it in turns.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSoundPlayer::TakePlace(CPlayingSound* pcWaiting)
+{
+	CSoundDefinition*	pcDefinition;
+	SSoundSettings*		psSettings;
+	CPlayingSound*		pcGivesWay;
+	int32				iPriority;
+
+	pcDefinition = &pcWaiting->GetDefinition();
+	psSettings = pcDefinition->GetSettings();
+	iPriority = psSettings->iPriority;
+	if ((psSettings->uiLimit > 0) && (NumPlaying(pcDefinition) >= psSettings->uiLimit))
+	{
+		pcGivesWay = FindToGiveWay(pcDefinition, (psSettings->eGivesWay == SGW_New) ? SGW_New : SGW_Quietest);
+	}
+	else if (NumPlaying() >= muiLimit)
+	{
+		pcGivesWay = FindLeast();
+	}
+	else
+	{
+		return true;
+	}
+
+	if (pcGivesWay == NULL)
+	{
+		return false;
+	}
+	if ((pcGivesWay->GetDefinition()->GetSettings()->iPriority > iPriority) ||
+		((pcGivesWay->GetDefinition()->GetSettings()->iPriority == iPriority) && (pcWaiting->GetLoudness() < pcGivesWay->GetLoudness() * SOUND_PLAYER_LOUDER)))
+	{
+		return false;
+	}
+	pcGivesWay->GiveWay();
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether another of pcDefinition may be played, after what gives way to it
+// has: one of the same at its own limit, and the least of them all at the
+// player's.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CSoundPlayer::MakeRoom(CSoundDefinition* pcDefinition)
@@ -316,12 +451,12 @@ bool CSoundPlayer::MakeRoom(CSoundDefinition* pcDefinition)
 	psSettings = pcDefinition->GetSettings();
 	if ((psSettings->uiLimit > 0) && (NumPlaying(pcDefinition) >= psSettings->uiLimit))
 	{
-		pcGivesWay = FindToGiveWay(pcDefinition);
+		pcGivesWay = FindToGiveWay(pcDefinition, psSettings->eGivesWay);
 		if (pcGivesWay == NULL)
 		{
 			return false;
 		}
-		pcGivesWay->Stop();
+		pcGivesWay->GiveWay();
 	}
 
 	if (NumPlaying() >= muiLimit)
@@ -331,7 +466,7 @@ bool CSoundPlayer::MakeRoom(CSoundDefinition* pcDefinition)
 		{
 			return false;
 		}
-		pcGivesWay->Stop();
+		pcGivesWay->GiveWay();
 	}
 	return true;
 }
@@ -342,14 +477,12 @@ bool CSoundPlayer::MakeRoom(CSoundDefinition* pcDefinition)
 // Which of pcDefinition's gives way to another of it, NULL for none.
 //
 //////////////////////////////////////////////////////////////////////////
-CPlayingSound* CSoundPlayer::FindToGiveWay(CSoundDefinition* pcDefinition)
+CPlayingSound* CSoundPlayer::FindToGiveWay(CSoundDefinition* pcDefinition, ESoundGivesWay eGivesWay)
 {
 	CPlayingSound*		pcPlaying;
 	CPlayingSound*		pcFound;
-	ESoundGivesWay		eGivesWay;
 	size				i;
 
-	eGivesWay = pcDefinition->GetSettings()->eGivesWay;
 	if (eGivesWay == SGW_New)
 	{
 		return NULL;
@@ -359,7 +492,7 @@ CPlayingSound* CSoundPlayer::FindToGiveWay(CSoundDefinition* pcDefinition)
 	for (i = 0; i < maPlaying.NumElements(); i++)
 	{
 		pcPlaying = maPlaying.GetPlain(i);
-		if (!pcPlaying->IsPlaying() || (&pcPlaying->GetDefinition() != pcDefinition))
+		if (!pcPlaying->IsHeard() || (&pcPlaying->GetDefinition() != pcDefinition))
 		{
 			continue;
 		}
@@ -390,7 +523,7 @@ CPlayingSound* CSoundPlayer::FindLeast(void)
 	for (i = 0; i < maPlaying.NumElements(); i++)
 	{
 		pcPlaying = maPlaying.GetPlain(i);
-		if (!pcPlaying->IsPlaying())
+		if (!pcPlaying->IsHeard())
 		{
 			continue;
 		}
@@ -470,7 +603,8 @@ void CSoundPlayer::StopAll(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Of those heard: one that's fading out to make room isn't counted.
+// Of those heard: one that's fading out to make room, is out of range or
+// waits isn't counted.
 //
 //////////////////////////////////////////////////////////////////////////
 size CSoundPlayer::NumPlaying(void)
@@ -481,7 +615,7 @@ size CSoundPlayer::NumPlaying(void)
 	uiCount = 0;
 	for (i = 0; i < maPlaying.NumElements(); i++)
 	{
-		uiCount += maPlaying.GetPlain(i)->IsPlaying() ? 1 : 0;
+		uiCount += maPlaying.GetPlain(i)->IsHeard() ? 1 : 0;
 	}
 	return uiCount;
 }
@@ -501,7 +635,7 @@ size CSoundPlayer::NumPlaying(CSoundDefinition* pcDefinition)
 	for (i = 0; i < maPlaying.NumElements(); i++)
 	{
 		pcPlaying = maPlaying.GetPlain(i);
-		uiCount += (pcPlaying->IsPlaying() && (&pcPlaying->GetDefinition() == pcDefinition)) ? 1 : 0;
+		uiCount += (pcPlaying->IsHeard() && (&pcPlaying->GetDefinition() == pcDefinition)) ? 1 : 0;
 	}
 	return uiCount;
 }
@@ -512,6 +646,7 @@ size CSoundPlayer::NumPlaying(CSoundDefinition* pcDefinition)
 //
 //////////////////////////////////////////////////////////////////////////
 void CSoundPlayer::SetLimit(size uiLimit) { muiLimit = uiLimit; }
+CSoundListener* CSoundPlayer::GetListener(void) { return &mcListener; }
 Ptr<CMusicPlayer> CSoundPlayer::GetMusic(void) const { return mpMusic; }
 Ptr<CSoundGroup> CSoundPlayer::GetMaster(void) const { return mpMaster; }
 Ptr<CSoundGroup> CSoundPlayer::GetGroup(ESoundKind eKind) const { return mapGroups[eKind]; }

@@ -76,7 +76,9 @@
     <ClCompile Include="TestPlayer.cpp" />
     <ClCompile Include="TestSoundBank.cpp" />
     <ClCompile Include="TestSoundLib.cpp" />
+    <ClCompile Include="TestSoundListener.cpp" />
     <ClCompile Include="TestSoundPlayer.cpp" />
+    <ClCompile Include="TestSoundPositions.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\Libraries\InputLib\InputLib.vcxproj">

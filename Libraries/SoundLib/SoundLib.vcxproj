@@ -75,6 +75,7 @@
     <ClInclude Include="SoundBank.h" />
     <ClInclude Include="SoundDefinition.h" />
     <ClInclude Include="SoundFade.h" />
+    <ClInclude Include="SoundListener.h" />
     <ClInclude Include="SoundPlayer.h" />
     <ClInclude Include="SoundSettingsReader.h" />
   </ItemGroup>
@@ -85,12 +86,14 @@
     <ClCompile Include="SoundBank.cpp" />
     <ClCompile Include="SoundDefinition.cpp" />
     <ClCompile Include="SoundFade.cpp" />
+    <ClCompile Include="SoundListener.cpp" />
     <ClCompile Include="SoundPlayer.cpp" />
     <ClCompile Include="SoundSettingsReader.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\soundlib\index.md" />
     <None Include="Docs\libraries\soundlib\music.md" />
+    <None Include="Docs\libraries\soundlib\positions.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

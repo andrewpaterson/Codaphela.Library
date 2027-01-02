@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SoundLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <float.h>
 #include "BaseLib/FileUtil.h"
 #include "BaseLib/Logger.h"
 #include "BaseLib/StringHelper.h"
@@ -176,6 +177,9 @@ bool CSoundBank::ReadSound(CMarkupTag* pcTag, const char* szDirectory, CChars* p
 	cReader.Read("GapMs", &psSettings->uiGapMs);
 	cReader.Read("Loop", &psSettings->bLoop);
 	cReader.Read("Music", &psSettings->fMusic, 0.0, 1.0);
+	cReader.Read("Range", &psSettings->fRange, 0.0, FLT_MAX);
+	psSettings->fNear = psSettings->fRange / 10.0;
+	cReader.Read("Near", &psSettings->fNear, 0.0, FLT_MAX);
 	if (!cReader.Finish() || !ReadWaves(pcTag, &pDefinition, szDirectory, pszError))
 	{
 		return false;

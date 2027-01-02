@@ -32,7 +32,13 @@
     <ClCompile Include="TestSoundLib.cpp">
       <Filter>Source</Filter>
     </ClCompile>
+    <ClCompile Include="TestSoundListener.cpp">
+      <Filter>Source\Playing</Filter>
+    </ClCompile>
     <ClCompile Include="TestSoundPlayer.cpp">
+      <Filter>Source\Playing</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSoundPositions.cpp">
       <Filter>Source\Playing</Filter>
     </ClCompile>
   </ItemGroup>

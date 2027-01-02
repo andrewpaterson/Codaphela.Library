@@ -42,6 +42,13 @@ void CPlayingSound::Init(Ptr<CSoundDefinition> pDefinition, Ptr<CSoundCelVoice> 
 	mfPower = fVolume * fVolume;
 	mfLoudestCopy = fVolume;
 	mbMerges = bMerges;
+	mbWaiting = false;
+	mbPlaced = false;
+	msPosition.Init(0.0f, 0.0f, 0.0f);
+	msVelocity.Init(0.0f, 0.0f, 0.0f);
+	msHeard.fDistance = 1.0;
+	msHeard.fPan = 0.0;
+	msHeard.fPitch = 1.0;
 	UpdateVolume();
 	UpdatePitch();
 	PostInit();
@@ -65,6 +72,11 @@ void CPlayingSound::Class(void)
 	U_Float64(mfPower);
 	U_Float64(mfLoudestCopy);
 	U_Bool(mbMerges);
+	U_Bool(mbWaiting);
+	U_Bool(mbPlaced);
+	U_Unknown(SFloat32Vec3, msPosition);
+	U_Unknown(SFloat32Vec3, msVelocity);
+	U_Unknown(SHeardSound, msHeard);
 }
 
 
@@ -121,18 +133,100 @@ void CPlayingSound::UpdateVolume(void)
 //////////////////////////////////////////////////////////////////////////
 void CPlayingSound::UpdatePitch(void)
 {
-	mpVoice->SetPitch(mfPlayPitch * mfPitch);
+	mpVoice->SetPitch(mfPlayPitch * mfPitch * msHeard.fPitch);
 }
 
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Whether pcDefinition played at iTime is to be part of this one rather
-// than another.
+// Where it is from now on: heard so from the player's next Update.  A
+// stereo sound becomes one from that place.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CPlayingSound::CanMerge(CSoundDefinition* pcDefinition, int64 iTime)
+void CPlayingSound::SetPosition(const SFloat32Vec3* psPosition)
 {
+	msPosition = *psPosition;
+	if (!mbPlaced)
+	{
+		mbPlaced = true;
+		mpVoice->SetMono(true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPlayingSound::Hear(const CSoundListener* pcListener)
+{
+	if (!mbPlaced)
+	{
+		return;
+	}
+	pcListener->Hear(&msPosition, &msVelocity, mpDefinition->GetSettings(), &msHeard);
+	mpVoice->SetPan(msHeard.fPan);
+	UpdatePitch();
+	UpdateDistance();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPlayingSound::UpdateDistance(void)
+{
+	mpVoice->SetDistance(mbWaiting ? 0.0 : msHeard.fDistance);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CPlayingSound::SetWaiting(bool bWaiting)
+{
+	mbWaiting = bWaiting;
+	UpdateDistance();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// To another.  One that loops goes on unheard: an engine whose ship comes
+// near again is then still running.
+//
+//////////////////////////////////////////////////////////////////////////
+void CPlayingSound::GiveWay(void)
+{
+	if (mpDefinition->GetSettings()->bLoop)
+	{
+		SetWaiting(true);
+	}
+	else
+	{
+		Stop();
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether pcDefinition played at iTime, at psPosition or NULL for nowhere,
+// is to be part of this one rather than another.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CPlayingSound::CanMerge(CSoundDefinition* pcDefinition, int64 iTime, const SFloat32Vec3* psPosition, const CSoundListener* pcListener)
+{
+	if (mbPlaced != (psPosition != NULL))
+	{
+		return false;
+	}
+	if (mbPlaced && !pcListener->AreTogether(&msPosition, psPosition, pcDefinition->GetSettings()))
+	{
+		return false;
+	}
 	return mbMerges && (&mpDefinition == pcDefinition) && IsPlaying() && (iTime - miStarted < (int64)pcDefinition->GetSettings()->uiGapMs * 1000);
 }
 
@@ -151,7 +245,7 @@ void CPlayingSound::AddCopy(float64 fVolume)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// It's heard, or will be: it hasn't finished and isn't on its way out.
+// It hasn't finished and isn't on its way out, though it may not be heard.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CPlayingSound::IsPlaying(void)
@@ -170,7 +264,11 @@ void CPlayingSound::FadeOut(uint32 uiMilliseconds) { mpVoice->FadeOut(uiMillisec
 bool CPlayingSound::IsFinished(void) { return mpVoice->IsFinished(); }
 float64 CPlayingSound::GetVolume(void) const { return mfVolume; }
 float64 CPlayingSound::GetPitch(void) const { return mfPitch; }
-float64 CPlayingSound::GetLoudness(void) { return mpVoice->GetVolume() * mpVoice->GetDistance(); }
+float64 CPlayingSound::GetLoudness(void) { return mpVoice->GetVolume() * msHeard.fDistance; }
+void CPlayingSound::SetVelocity(const SFloat32Vec3* psVelocity) { msVelocity = *psVelocity; }
+bool CPlayingSound::IsInRange(void) const { return msHeard.fDistance > 0.0; }
+bool CPlayingSound::IsWaiting(void) const { return mbWaiting; }
+bool CPlayingSound::IsHeard(void) { return IsPlaying() && IsInRange() && !mbWaiting; }
 Ptr<CSoundDefinition> CPlayingSound::GetDefinition(void) const { return mpDefinition; }
 Ptr<CSoundCelVoice> CPlayingSound::GetVoice(void) const { return mpVoice; }
 

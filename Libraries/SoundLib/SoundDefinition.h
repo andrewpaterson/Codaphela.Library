@@ -63,6 +63,8 @@ struct SSoundSettings
 	ESoundGivesWay	eGivesWay;
 	uint32			uiGapMs;			//Played again within this, it's made louder rather than played over itself.
 	bool			bLoop;
+	float64			fRange;				//How far off it can be heard: 0.0 from anywhere.
+	float64			fNear;				//It's at full volume this near.
 	float64			fMusic;				//While it's heard the music is turned down to this: 1.0 not to be.
 
 	void	Init(void);

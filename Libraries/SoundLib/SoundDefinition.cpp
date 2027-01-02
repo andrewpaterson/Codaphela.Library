@@ -38,6 +38,8 @@ void SSoundSettings::Init(void)
 	eGivesWay = SGW_Oldest;
 	uiGapMs = 30;
 	bLoop = false;
+	fRange = 0.0;
+	fNear = 0.0;
 	fMusic = 1.0;
 }
 
