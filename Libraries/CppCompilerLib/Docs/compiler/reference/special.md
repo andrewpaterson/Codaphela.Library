@@ -531,7 +531,8 @@ SpecialClassOperatorNewHidesGlobalRefused TestCPPSpecialVirtualDeleteTaken
 SpecialClassOperatorNewReached SpecialClassOperatorNewPrivateRefused
 SpecialClassOperatorNewArrayPrivateRefused SpecialClassOperatorNewProtectedRefused
 SpecialClassOperatorDelete*PrivateRefused SpecialNewOperatorDeletePrivateRefused
-SpecialNewPlacementDeletePrivateRefused -->
+SpecialNewPlacementDeletePrivateRefused SpecialDeletedOperatorDelete*
+SpecialVirtualDestructorPrivateDeleteRefused SpecialVirtualDestructorTwoDeletesRefused -->
 
 A class may declare its own `operator new`, `operator delete`, `operator new[]` and
 `operator delete[]`.  Each is a static member, whether or not `static` is written
@@ -563,6 +564,20 @@ for:
   `operator new` ([expr.new] p18, [`CCPPBinder::ReachesAllocation`]): the class's own
   (`#!case SpecialNewOperatorDeletePrivateRefused`), or a placement one with the same arguments
   (`#!case SpecialNewPlacementDeletePrivateRefused`).
+
+A deleted one can't be used: `delete p` is refused ([dcl.fct.def.delete] p2,
+`#!case SpecialDeletedOperatorDeleteRefused`), and `delete[] p` for a deleted `operator delete[]`
+(`#!case SpecialDeletedOperatorDeleteArrayRefused`).  `::delete p` doesn't ask for it, and nor does
+`new S` (`#!case SpecialDeletedOperatorDeleteUnused`).
+
+A virtual destructor frees the object when `delete` calls it, so its class must have an
+`operator delete` that it can use, whether or not anything is deleted ([class.dtor] p12).  One that the
+program defines is refused where the function is deleted
+(`#!case SpecialDeletedOperatorDeleteVirtualRefused`,
+`#!case SpecialDeletedOperatorDeleteOutsideRefused`) or is found in two bases
+(`#!case SpecialVirtualDestructorTwoDeletesRefused`).  One that the compiler writes is deleted, so an
+object of a class whose base has a private one can't be destroyed
+(`#!case SpecialVirtualDestructorPrivateDeleteRefused`).
 
 As they are static, C++14 refuses a virtual one ([class.free] p6); the compiler accepts
 `virtual void operator delete(void*)` (`#!case TestCPPSpecialVirtualDeleteTaken`).
@@ -1126,8 +1141,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
     constructors](#inheriting-constructors));
   - copying or destroying a union whose member's copy constructor or destructor isn't trivial
     ([Classes](classes.md#members-with-constructors)).
-  - a class's deleted `operator delete` used by `delete`, and a virtual destructor of a class that
-    can't reach its base's (tried);
 - It refuses what C++14 takes:
   - a conversion function to its own class ([conversion functions](#conversion-functions));
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting

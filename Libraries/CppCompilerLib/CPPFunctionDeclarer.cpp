@@ -1591,7 +1591,9 @@ bool CCPPFunctionDeclarer::DefaultedError(CCPPSyntaxFunctionDefinition* pcDefini
 // A constructor or a destructor the program writes destroys each base and
 // member of its object, a constructor where a later one's throws: an error
 // (and false) where one can't be (CCPPBinder::DestroysParts).  A delegating
-// constructor leaves that to the other.  [class.base.init] 10, [class.dtor] 8
+// constructor leaves that to the other.  A virtual destructor frees its object
+// too, where delete asks it to (CCPPBinder::DestructorFrees).
+// [class.base.init] 10, [class.dtor] 8, 12
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunctionDeclarer::CheckPartsDestroyed(CCPPFunction* pcFunction)
@@ -1604,6 +1606,10 @@ bool CCPPFunctionDeclarer::CheckPartsDestroyed(CCPPFunction* pcFunction)
 	if (((pcFunction->meKind != CPPFK_Constructor) && (pcFunction->meKind != CPPFK_Destructor)) || !pcDefinition || !pcClass || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcDefinition))
 	{
 		return true;
+	}
+	if ((pcFunction->meKind == CPPFK_Destructor) && (pcFunction->mbVirtual || pcClass->FindOverridden(pcFunction)) && !mpcUnit->GetBinder()->DestructorFrees(pcClass))
+	{
+		return mpcDiagnostics->Error(pcDefinition->mpcDeclarator, "A virtual destructor uses its class's operator delete, which is deleted, two bases' or can't be reached");
 	}
 	if (Delegates(pcFunction) || mpcUnit->GetBinder()->DestroysParts(pcClass, false))
 	{

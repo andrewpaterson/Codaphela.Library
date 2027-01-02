@@ -1,5 +1,5 @@
-Status: in progress 2027-01-02 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B188, B190 to B192, B194 to B196, B198, B200, B201, B203, C1-C3, D1 (freestanding headers) and E done; B189, B193, B197, B199 and B202, planned; B204 to B216 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B189, B193, B197, B199 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
+Status: in progress 2027-01-02 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B188, B190 to B192, B194 to B198, B200, B201, B203, C1-C3, D1 (freestanding headers) and E done; B189, B193, B199 and B202, planned; B204 to B216 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B189, B193, B199 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -3034,13 +3034,17 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       Built: CCPPClasses::CheckOverrides compares the two (IsDeleted), the destructor the compiler writes too, which
       CCPPBinder::IsDestructorDeleted answers for.  It is kept and said when the unit ends, as a covariant result's
       error is, as a class is often laid out quietly.  Six cases in Clause10.txt.
-  197. Planned (found 2026-12-27 building B174, and older than it): wrong code accepted.  A class's operator
-      delete that is deleted, used by delete, and one that a virtual destructor can't use: struct S { static void operator
-      delete(void*) = delete; }; delete p;, and class S { static void operator delete(void*); public: virtual ~S(); };
-      struct D : S { }; ([dcl.fct.def.delete] 2, [class.dtor] 12).  G++ takes a new of a class whose operator delete is
-      deleted.
+  197. Built 2027-01-02 (found 2026-12-27 building B174, and older than it): wrong code accepted.  A class's operator
+      delete that is deleted, used by delete, and one that a virtual destructor can't use: struct S { static void
+      operator delete(void*) = delete; }; delete p;, and class S { static void operator delete(void*); public: virtual
+      ~S(); }; struct D : S { }; ([dcl.fct.def.delete] 2, [class.dtor] 12).  G++ takes a new of a class whose operator
+      delete is deleted.
         a. CCPPBinder::ReachesDeallocation refuses a deleted one, and it is asked where a virtual destructor is defined.
         b. As B66's c, and the solutions' run below.
+      Built: CCPPBinder::ReachesDeallocation refuses a deleted one and one that is ambiguous
+      (IsDeallocationAmbiguous).  It is asked of a virtual destructor where it is defined: of the program's own by
+      CheckPartsDestroyed, and of the compiler's by IsDestructorDeleted, which has such a destructor deleted
+      ([class.dtor] 5).  new of such a class is taken, as g++ takes it.  Seven cases in Clause12b.txt.
   198. Built 2026-12-27 (found 2026-12-27 building B175, and older than it): valid code refused.  A static data member
       whose class's constructor is private or protected, defined outside the class: class X { X(); static X s; }; X
       X::s; ([class.access] 6, [class.static.data] 2).  A static local of the class's own function is taken.

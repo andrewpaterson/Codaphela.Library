@@ -1558,7 +1558,70 @@ bool CCPPBinder::ReachesAllocation(CCPPSyntaxNewExpression* pcNew, CCPPClass* pc
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::ReachesDeallocation(CCPPSyntaxDeleteExpression* pcDelete, CCPPClass* pcClass)
 {
-	return pcDelete->mbGlobal || mcAccess.CheckFunction(FindDeallocation(pcClass, pcDelete->mbArray), pcClass, pcDelete);
+	CCPPFunction*	pcDeallocation;
+
+	if (pcDelete->mbGlobal)
+	{
+		return true;
+	}
+	pcDeallocation = FindDeallocation(pcClass, pcDelete->mbArray);
+	if (pcDeallocation && pcDeallocation->mbDeleted)
+	{
+		//[dcl.fct.def.delete] 2
+		return mpcDiagnostics->ReportOnce(pcDelete, "The class's operator delete is deleted: delete can't free an object of it");
+	}
+	if (IsDeallocationAmbiguous(pcClass, pcDeallocation))
+	{
+		return mpcDiagnostics->ReportOnce(pcDelete, "The operator delete is ambiguous: two of the class's bases each have one");
+	}
+	return mcAccess.CheckFunction(pcDeallocation, pcClass, pcDelete);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a class's virtual destructor may use the operator delete an object
+// of it is freed by, as it must wherever it is defined, though nothing
+// deletes one: it isn't deleted or two bases', and the class reaches it.
+// [class.dtor] 5, 12
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::DestructorFrees(CCPPClass* pcClass)
+{
+	CCPPFunction*	pcDeallocation;
+
+	pcDeallocation = FindDeallocation(pcClass, false);
+	if (!pcDeallocation)
+	{
+		return true;
+	}
+	return !pcDeallocation->mbDeleted && !IsDeallocationAmbiguous(pcClass, pcDeallocation) && mcAccess.ClassReaches(pcDeallocation->mpcDeclarator, pcDeallocation->mpcClass, pcClass, pcDeallocation->mpcClass != pcClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether another base of the class than that of pcFound, its operator
+// delete (FindDeallocation), declares one of the kind that pcFound's class
+// doesn't hide.  [class.member.lookup] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsDeallocationAmbiguous(CCPPClass* pcClass, CCPPFunction* pcFound)
+{
+	CCPPFunction*	pcFunction;
+
+	if (!pcFound || !pcFound->mpcClass || (pcFound->mpcClass == pcClass))
+	{
+		return false;
+	}
+	for (pcFunction = mpcUnit->FirstFunctionOfName(pcFound->mlliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
+	{
+		if (pcFunction->mpcClass && IsUsualDeallocation(pcFunction) && mpcUnit->GetClasses()->IsDerived(pcClass, pcFunction->mpcClass, NULL) && !mpcUnit->GetClasses()->IsDerived(pcFound->mpcClass, pcFunction->mpcClass, NULL))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -3594,7 +3657,8 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntax* pcInitialiser, 
 //
 // Whether the class's destructor is deleted: the one it declares is, or
 // the one the compiler writes can't destroy a part of an object of it
-// (DestroysParts), which the class remembers.  [class.dtor] 5
+// (DestroysParts) or, a virtual one, free one (DestructorFrees), which the
+// class remembers.  [class.dtor] 5
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::IsDestructorDeleted(CCPPClass* pcClass)
@@ -3605,7 +3669,7 @@ bool CCPPBinder::IsDestructorDeleted(CCPPClass* pcClass)
 	}
 	if (!pcClass->mbDestroysPartsKnown)
 	{
-		pcClass->mbDestroysParts = DestroysParts(pcClass, true);
+		pcClass->mbDestroysParts = DestroysParts(pcClass, true) && (!(pcClass->mpcDestructor->mbVirtual || pcClass->FindOverridden(pcClass->mpcDestructor)) || DestructorFrees(pcClass));
 		pcClass->mbDestroysPartsKnown = true;
 	}
 	return !pcClass->mbDestroysParts;
