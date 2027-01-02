@@ -114,6 +114,7 @@ agree there, unless a `#pragma pack` or an `alignas` on a member differs between
 ## Members
 
 <!-- tests ClassMemberDeclaredTwiceRefused ClassMemberFunctionDeclaredTwiceRefused
+ClassFieldHidesClass ClassFieldNamedAs* ClassTypedefNamedAs* ClassFunctionNamedAsTypedefRefused
 ClassMemberNamedAsClassRefused ClassMemberRulesKept ClassMemberAddressOrder
 TestCPP65GeneratorClasses TestCPPMemberOrderAcrossAccess -->
 
@@ -129,6 +130,16 @@ A member is declared once in its class: a second `int a;` is refused
 with the same parameters (`#!case ClassMemberFunctionDeclaredTwiceRefused`).  A nested class may be
 declared in the class and defined later.  Member functions of one name with different parameters
 or qualifiers are overloads ([Overloading](overloading.md)).
+
+A typedef's name is no other member's in the class, before it or after it, in a class template too
+([`CCPPParser::CheckRedeclaration`]): `typedef int type; int type;` is refused
+(`#!case ClassFieldNamedAsTypedefRefused`, `#!case ClassTypedefNamedAsFieldRefused`,
+`#!case ClassFieldNamedAsTypedefTemplateRefused`), and so is `void type();`
+(`#!case ClassFunctionNamedAsTypedefRefused`).  A name that the class's `using` declaration names is
+the class's own in this ([namespace.udecl] p10, `#!case ClassTypedefNamedAsUsingRefused`,
+`#!case ClassFieldNamedAsUsingTypeRefused`, `#!case ClassFieldNamedAsUsingFieldRefused`).  A nested class
+or enumeration is hidden by a member of its name, and is still named with its key, `struct C::stat`; a
+base's type is hidden as any member of a base is (`#!case ClassFieldHidesClass`).
 
 A member can't be declared `extern` or `register` ([class.mem] p5); the compiler takes both, the
 member being an ordinary data member.  `mutable` is on [Declarations](declarations.md).

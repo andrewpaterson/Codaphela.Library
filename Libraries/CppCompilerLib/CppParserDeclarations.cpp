@@ -381,6 +381,10 @@ CCPPSyntaxDeclaration* CCPPParser::ParseUsing(CCPPSyntax* pcParent)
 		{
 			return NULL;
 		}
+		if (!bTemplate)
+		{
+			CheckRedeclaration(lliName, CPPSK_Typedef, false, pcAlias->miName, mpcScope->GetDeclarationScope());
+		}
 		pcSymbol = Declare(lliName, pcAlias->miName, bTemplate ? CPPSK_AliasTemplate : CPPSK_Typedef, pcAlias, mpcScope->GetDeclarationScope());
 		pcAlias->mpcSymbol = pcSymbol;
 		pcTypeSymbol = GetTypeSymbol(pcAlias->mpcType->mpcSpecifiers);
@@ -454,21 +458,21 @@ bool CCPPParser::NamesInstanceType(CCPPSyntaxUsingDeclaration* pcUsing)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// True if a using-declaration of pcSymbol, in a namespace or a block,
-// conflicts with what the scope declares of the name itself: int x; using
-// A::x;.  Functions are overloads; a class's members are hidden instead.
-// [namespace.udecl] 14
+// True if a using-declaration of pcSymbol conflicts with what the scope
+// declares of the name itself: int x; using A::x;.  Functions are overloads,
+// or hide a base's.  [namespace.udecl] 10, 14, 15
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPParser::IsUsingConflict(CCPPSymbol* pcSymbol)
 {
 	CCPPSymbol*	pcHere;
 
+	pcHere = mpcScope->FindHere(pcSymbol->mlliName);
 	if (mpcScope->meKind == CPPSC_Class)
 	{
-		return false;
+		//A class or an enum is hidden by the other.
+		return pcHere && (pcHere->mpcScope == mpcScope) && (pcHere != pcSymbol) && !(pcHere->IsFunction() && pcSymbol->IsFunction()) && !IsCPPClassOrEnumKind(pcHere->meKind) && !IsCPPClassOrEnumKind(pcSymbol->meKind);
 	}
-	pcHere = mpcScope->FindHere(pcSymbol->mlliName);
 	return pcHere && (pcHere != pcSymbol) && (pcHere->mpcScope == mpcScope) && !pcHere->IsFunction() && !pcSymbol->IsFunction();
 }
 
@@ -1377,7 +1381,9 @@ void CCPPParser::CheckRedeclaration(int64 lliName, ECPPSymbolKind eKind, bool bE
 //
 // Whether a declaration of a name of eKind clashes with one in pcScope
 // already (CheckRedeclaration).  An unscoped enumerator of an enum in the
-// scope is one of the scope's.
+// scope is one of the scope's, and a base's member that a class's
+// using-declaration names is one of the class's.  A class declares a name
+// once, a type's too, but for functions.  [class.mem] 1, [namespace.udecl] 10
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPParser::Clash(CCPPScope* pcScope, int64 lliName, ECPPSymbolKind eKind, bool bExtern)
@@ -1385,6 +1391,7 @@ bool CCPPParser::Clash(CCPPScope* pcScope, int64 lliName, ECPPSymbolKind eKind, 
 	CCPPSymbol*		pcOther;
 	ECPPSymbolKind	eOther;
 	bool			bBlock;
+	bool			bUsed;
 
 	bBlock = (pcScope->meKind == CPPSC_Block) || (pcScope->meKind == CPPSC_Function);
 	for (pcOther = pcScope->FindParsed(lliName); pcOther; pcOther = pcOther->mpcNext)
@@ -1393,7 +1400,8 @@ bool CCPPParser::Clash(CCPPScope* pcScope, int64 lliName, ECPPSymbolKind eKind, 
 		{
 			continue;
 		}
-		if ((pcOther->mpcScope != pcScope) && !((pcOther->meKind == CPPSK_Enumerator) && pcOther->mpcScope && (pcOther->mpcScope->mpcParent == pcScope)))
+		bUsed = (pcScope->meKind == CPPSC_Class) && pcOther->mpcScope && (pcOther->mpcScope != pcScope) && (pcOther->mpcScope->meKind == CPPSC_Class);
+		if ((pcOther->mpcScope != pcScope) && !bUsed && !((pcOther->meKind == CPPSK_Enumerator) && pcOther->mpcScope && (pcOther->mpcScope->mpcParent == pcScope)))
 		{
 			continue;
 		}
@@ -1407,6 +1415,12 @@ bool CCPPParser::Clash(CCPPScope* pcScope, int64 lliName, ECPPSymbolKind eKind, 
 				return true;
 			}
 			if (bBlock && !bExtern && ((eOther == CPPSK_Variable) || (eOther == CPPSK_Parameter)) && !IsExternDeclaration(pcOther))
+			{
+				return true;
+			}
+			break;
+		case CPPSK_Field:
+			if (IsCPPFunctionKind(eOther) || (eOther == CPPSK_Enumerator) || (eOther == CPPSK_Typedef) || (eOther == CPPSK_AliasTemplate) || (bUsed && IsCPPVariableKind(eOther)))
 			{
 				return true;
 			}
@@ -1431,7 +1445,7 @@ bool CCPPParser::Clash(CCPPScope* pcScope, int64 lliName, ECPPSymbolKind eKind, 
 			}
 			break;
 		case CPPSK_Typedef:
-			if ((eOther == CPPSK_Variable) || (eOther == CPPSK_Field) || (eOther == CPPSK_Function) || (eOther == CPPSK_FunctionTemplate) || (eOther == CPPSK_Enumerator))
+			if ((eOther == CPPSK_Variable) || (eOther == CPPSK_Field) || (eOther == CPPSK_Function) || (eOther == CPPSK_FunctionTemplate) || (eOther == CPPSK_Enumerator) || ((eOther == CPPSK_Typedef) && (pcScope->meKind == CPPSC_Class)))
 			{
 				return true;
 			}
