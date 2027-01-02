@@ -33,7 +33,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 //only enough each time to stay between the stream's latency and its most (their middle), since a song that loops never
 //runs out.  A song played once finishes when its last frame has been played.  The voice keeps the song alive; the
 //player reads it through raw pointers and its own copies, so nothing on the mixer's thread touches a Ptr.
-//Design page: Docs/libraries/windowlib/backends.md
+//Design page: Docs/libraries/windowlib/sound.md
 class CModuleVoice : public CSoundStreamVoice
 {
 CONSTRUCTABLE(CModuleVoice);

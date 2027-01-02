@@ -1,0 +1,62 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{babdfe5d-a273-5126-b2e4-e9978994533b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Definitions">
+      <UniqueIdentifier>{7eed8909-fcf5-5fbb-a7c2-b3859eb69ec6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Playing">
+      <UniqueIdentifier>{3f8a5c30-1adc-565a-9679-04f12d308753}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Docs">
+      <UniqueIdentifier>{44c4d225-fab9-56e5-a8b2-a44e7bbe00dd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Docs\libraries">
+      <UniqueIdentifier>{85593266-9f23-5e04-b6a1-c1ea7b514e95}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Docs\libraries\soundlib">
+      <UniqueIdentifier>{d4a9c868-326a-5081-9959-9be343ca2085}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="PlayingSound.h">
+      <Filter>Source\Playing</Filter>
+    </ClInclude>
+    <ClInclude Include="SoundBank.h">
+      <Filter>Source\Definitions</Filter>
+    </ClInclude>
+    <ClInclude Include="SoundDefinition.h">
+      <Filter>Source\Definitions</Filter>
+    </ClInclude>
+    <ClInclude Include="SoundPlayer.h">
+      <Filter>Source\Playing</Filter>
+    </ClInclude>
+    <ClInclude Include="SoundSettingsReader.h">
+      <Filter>Source\Definitions</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="PlayingSound.cpp">
+      <Filter>Source\Playing</Filter>
+    </ClCompile>
+    <ClCompile Include="SoundBank.cpp">
+      <Filter>Source\Definitions</Filter>
+    </ClCompile>
+    <ClCompile Include="SoundDefinition.cpp">
+      <Filter>Source\Definitions</Filter>
+    </ClCompile>
+    <ClCompile Include="SoundPlayer.cpp">
+      <Filter>Source\Playing</Filter>
+    </ClCompile>
+    <ClCompile Include="SoundSettingsReader.cpp">
+      <Filter>Source\Definitions</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Docs\libraries\soundlib\index.md">
+      <Filter>Docs\libraries\soundlib</Filter>
+    </None>
+  </ItemGroup>
+</Project>

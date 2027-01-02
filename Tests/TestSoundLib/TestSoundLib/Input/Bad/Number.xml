@@ -1,0 +1,5 @@
+<Sounds>
+	<Sound Name="Knock" Volume="loud">
+		<Wave>../Low.wav</Wave>
+	</Sound>
+</Sounds>

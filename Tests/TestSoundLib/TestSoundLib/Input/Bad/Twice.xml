@@ -1,0 +1,8 @@
+<Sounds>
+	<Sound Name="Knock">
+		<Wave>../Low.wav</Wave>
+	</Sound>
+	<Sound Name="Knock">
+		<Wave>../High.wav</Wave>
+	</Sound>
+</Sounds>

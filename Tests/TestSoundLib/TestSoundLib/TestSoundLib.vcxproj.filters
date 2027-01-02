@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source">
+      <UniqueIdentifier>{babdfe5d-a273-5126-b2e4-e9978994533b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Definitions">
+      <UniqueIdentifier>{7eed8909-fcf5-5fbb-a7c2-b3859eb69ec6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Playing">
+      <UniqueIdentifier>{3f8a5c30-1adc-565a-9679-04f12d308753}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Shared">
+      <UniqueIdentifier>{c8bea5b3-fe98-5922-a92a-1c07d2ad5369}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="TestPlayer.h">
+      <Filter>Source\Shared</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="TestPlayer.cpp">
+      <Filter>Source\Shared</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSoundBank.cpp">
+      <Filter>Source\Definitions</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSoundLib.cpp">
+      <Filter>Source</Filter>
+    </ClCompile>
+    <ClCompile Include="TestSoundPlayer.cpp">
+      <Filter>Source\Playing</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

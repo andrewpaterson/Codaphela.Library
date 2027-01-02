@@ -1,0 +1,5 @@
+<Sounds>
+	<Sound Name="Knock" GivesWay="Newest">
+		<Wave>../Low.wav</Wave>
+	</Sound>
+</Sounds>

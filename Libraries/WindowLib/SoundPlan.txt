@@ -1,5 +1,5 @@
-Status: in progress 2027-01-02 — steps 1-4 built
-Next: step 5
+Status: in progress 2027-01-02 — steps 1-5 built
+Next: step 6
 
 Game audio for the Codaphela libraries (plan, 2027-01-02)
 =========================================================
@@ -63,6 +63,9 @@ Steps (each with its tests and doc pages)
    - At the overall limit (32 voices to begin with): the lowest priority gives way. Priority means nothing without
      this.
    - Variation has its own random numbers, never the game's, so a battle replays the same with or without sound.
+   Built 2027-01-02: CSoundPlayer, CSoundBank and CSoundDefinition in Libraries/SoundLib, tested by TestSoundLib. Start
+   gives a CPlayingSound, which holds the voice and keeps the game's volume apart from the merged one. The gap is
+   counted from the first play.
 6. Music: cross-fade at constant power, so the music doesn't dip halfway, a queue of one, and lowering the music's
    group under a loud effect. Fades move on in Update, so they end with no mixer too: Into Oblivion X waits for its
    fade before it closes. Songs and cels already loop back to a point, so an intro needs nothing new.
