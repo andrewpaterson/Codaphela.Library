@@ -2444,8 +2444,10 @@ SCPP65Type* CCPP65TypeChecker::Call(CCPPFunction* pcFunction, CArraySyntax* papc
 // arguments, NULL for none), last first.  A reference is bound to a place, an object
 // is constructed from its argument, anything else is converted to its parameter.
 // The arguments for ... are promoted (a float to a double).  A function that
-// returns an object makes it in a temporary, so its class must be complete,
-// but where the call is decltype's operand, which makes none.  [expr.call] 11
+// returns an object makes it in a temporary, so its class must be complete
+// and the object one that may be destroyed here, as an argument's is,
+// but where the call is decltype's operand, which makes none.
+// [expr.call] 4, 11, [class.dtor] 11
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65TypeChecker::Arguments(CArrayCPP65Types* papsParameters, CArraySyntax* papcDefaults, bool bVariadic, CArraySyntax* papcArguments, CCPPSyntax* pcNode, SCPP65Type* psReturn, CCPPTemplateArguments* pcDefaultBindings)
@@ -2504,7 +2506,7 @@ bool CCPP65TypeChecker::Arguments(CArrayCPP65Types* papsParameters, CArraySyntax
 	{
 		return false;
 	}
-	return !(psReturn && psReturn->IsClass()) || pcNode->IsDecltypeOperand() || mpcUnit->GetClasses()->CompleteClass(psReturn->pcClass, pcNode);
+	return !(psReturn && psReturn->IsClass()) || pcNode->IsDecltypeOperand() || (mpcUnit->GetClasses()->CompleteClass(psReturn->pcClass, pcNode) && mpcBinder->ReachesDestructor(psReturn->pcClass, pcNode));
 }
 
 
@@ -2592,7 +2594,7 @@ bool CCPP65TypeChecker::ParameterArguments(CArrayCPP65Types* papsParameters, CAr
 		}
 		if (psParameter->IsClass())
 		{
-			if (!mpcUnit->GetClasses()->CompleteClass(psParameter->pcClass, pcArgument) || !Construct(psParameter, NULL, pcArgument, pcArgument))
+			if (!mpcUnit->GetClasses()->CompleteClass(psParameter->pcClass, pcArgument) || !Construct(psParameter, NULL, pcArgument, pcArgument) || !mpcBinder->ReachesDestructor(psParameter->pcClass, pcArgument))
 			{
 				return false;
 			}
@@ -4080,12 +4082,13 @@ SCPP65Type* CCPP65TypeChecker::DeleteExpression(CCPPSyntaxDeleteExpression* pcDe
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A temporary of a class made from pcInitialiser (by default when NULL).
+// A temporary of a class made from pcInitialiser (by default when NULL),
+// which is destroyed here too.  [class.temporary] 4, [class.dtor] 11
 //
 //////////////////////////////////////////////////////////////////////////
 SCPP65Type* CCPP65TypeChecker::TemporaryObject(SCPP65Type* psType, CCPPSyntax* pcInitialiser, CCPPSyntax* pcNode)
 {
-	if (!mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcNode) || !Construct(psType, pcInitialiser ? NULL : &mapcNone, pcInitialiser, pcNode))
+	if (!mpcUnit->GetClasses()->CompleteClass(psType->pcClass, pcNode) || !Construct(psType, pcInitialiser ? NULL : &mapcNone, pcInitialiser, pcNode) || !mpcBinder->ReachesDestructor(psType->pcClass, pcNode))
 	{
 		return NULL;
 	}
@@ -4598,7 +4601,7 @@ bool CCPP65TypeChecker::AssignsFrom(SCPP65Type* psPlace, CCPPSyntax* pcSource, C
 // Whether the copy that pcSource, a temporary of pcClass made where the
 // object it initialises is, stands for could be made: the constructor that
 // would move or copy it can be called there (it isn't deleted, and it is
-// accessible), though the copy isn't made.  [class.temporary] 1,
+// accessible), and its destructor, though the copy isn't made.  [class.temporary] 1,
 // [class.copy] 31, [except.throw] 5
 //
 //////////////////////////////////////////////////////////////////////////
@@ -4607,6 +4610,10 @@ bool CCPP65TypeChecker::ElidedCopy(CCPPClass* pcClass, CCPPSyntax* pcSource, CCP
 	CArraySyntax	apcArguments;
 	bool			bResult;
 
+	if (!mpcBinder->ReachesDestructor(pcClass, pcNode))
+	{
+		return false;
+	}
 	if (mpcUnit->GetBinder()->CopiesByConstructor(pcClass, pcSource))
 	{
 		apcArguments.Init();
@@ -4826,7 +4833,7 @@ bool CCPP65TypeChecker::InitialiseReference(SCPP65Type* psType, CCPPSyntax* pcIn
 		//It refers to a temporary holding the value: an object made from it (const S& r = 4;), or the value converted.
 		if (psType->psBase->IsClass())
 		{
-			return Construct(psType->psBase->Unqualified(), NULL, pcInitialiser, pcNode);
+			return Construct(psType->psBase->Unqualified(), NULL, pcInitialiser, pcNode) && mpcBinder->ReachesDestructor(psType->psBase->pcClass, pcNode);
 		}
 		return ImplicitConvert(ValueFor(pcInitialiser, psType->psBase, false), psType->psBase, pcNode, pcInitialiser);
 	}

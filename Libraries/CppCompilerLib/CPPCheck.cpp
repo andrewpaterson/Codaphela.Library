@@ -1743,6 +1743,7 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 	CArraySyntax*			papcArguments;
 	CCPPSyntax*				pcFunctionName;
 	CCPPBoundConstruction	cBound;
+	size					uiErrors;
 	bool					bResult;
 
 	psReturn = pcFunction->mpsReturn;
@@ -1795,6 +1796,17 @@ bool CCPPCheck::CheckReturn(CCPPFunction* pcFunction, CCPPSyntaxReturnStatement*
 		psValue = mpcTypeChecker->TypeOf(pcReturn->mpcValue);
 		mpcDiagnostics->EndQuiet();
 		psValue = psValue ? psValue->WithoutReference() : NULL;
+		if (!psValue)
+		{
+			//X() of a class whose destructor can't be reached: what is wrong is said aloud, as below.
+			uiErrors = mpcDiagnostics->GetErrors()->NumErrors();
+			mpcTypeChecker->ReportTypeOf(pcReturn->mpcValue);
+			if (mpcDiagnostics->GetErrors()->NumErrors() > uiErrors)
+			{
+				apcValue.Kill();
+				return false;
+			}
+		}
 		if (!psValue || (psValue->IsClass() && mpcUnit->GetClasses()->IsDerived(psValue->pcClass, psReturn->pcClass, NULL)))
 		{
 			//An object of a derived class is copied as its one base of the type.  [class.mi] 4  A temporary of the class

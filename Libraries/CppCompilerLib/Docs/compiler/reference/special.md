@@ -144,7 +144,7 @@ aren't zeroed.  The zeroing costs the array's size in time each time an object i
 
 ## Temporary objects
 
-<!-- tests SpecialTemporaryLifetime TemporariesDestroyed TemporariesReverseOrder
+<!-- tests SpecialUnnamed* SpecialTemporaryLifetime TemporariesDestroyed TemporariesReverseOrder
 ConditionalTemporaryOrder SpecialTemporaryBoundToReference ReferenceBoundToTemporary
 SpecialTemporaryOfReferenceCall ReferenceMemberAndGlobal ReferenceTemporaryScopes
 GlobalReferenceTemporaries StaticObjectTemporary* AggregateReferenceTemporary*
@@ -155,6 +155,19 @@ returned, a conversion makes a prvalue, an exception is thrown, and by some init
 ([class.temporary] p1).  When a copy or move of one is left out
 ([copy elision](#copy-elision)), what the left out copy would need must still be allowed: its
 constructor and the destructor must be accessible and not deleted (the same paragraph).
+
+So must the destructor of every object that has no name, where it is made
+([`CCPPBinder::ReachesDestructor`]).  With a private or deleted `~X()`, these are refused:
+
+- `X();` (`#!case SpecialUnnamedPrivateDestructorRefused`,
+  `#!case SpecialUnnamedDeletedDestructorRefused`) and `const X& r = X();`
+  (`#!case SpecialUnnamedReferenceRefused`);
+- an argument for a parameter of type `X` (`#!case SpecialUnnamedArgumentRefused`);
+- a call of a function that returns an `X` (`#!case SpecialUnnamedResultRefused`), and
+  `return X();` in one (`#!case SpecialUnnamedReturnRefused`).
+
+The class's own functions and its friends may do each of them, `new X` may be written anywhere, and
+the call that is `decltype`'s whole operand makes no object (`#!case SpecialUnnamedDestroyed`).
 
 A temporary is destroyed as the last step of the full expression it was made in, an exception
 leaving that expression too ([class.temporary] p3).  `make().v() + T().v()` has destroyed both by
@@ -1113,8 +1126,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
     constructors](#inheriting-constructors));
   - copying or destroying a union whose member's copy constructor or destructor isn't trivial
     ([Classes](classes.md#members-with-constructors)).
-  - an object that is made and destroyed without a name, a temporary, an argument or what a function
-    returns, of a class whose destructor is private or deleted (tried);
   - a class's deleted `operator delete` used by `delete`, and a virtual destructor of a class that
     can't reach its base's (tried);
   - a deleted virtual function overriding one that isn't, and the other way about (tried);
