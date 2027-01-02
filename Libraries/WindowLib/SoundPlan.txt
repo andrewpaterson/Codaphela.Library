@@ -1,5 +1,5 @@
 Status: steps 1-9 built and checked 2027-01-02, on the branch sound; not merged
-Next: listen to both games and both emulators, answer the questions at the end, then merge
+Next: listen to Melee's ElevenLabs sounds and put them in the game (question 2); then listen to both games, and merge
 
 Game audio for the Codaphela libraries (plan, 2027-01-02)
 =========================================================
@@ -75,7 +75,7 @@ Steps (each with its tests and doc pages)
    and a little variation. Its audio tests check the old cut-offs and linear fades, so they're rewritten. This proves
    steps 1-6 but for pan and priority.
    Built 2027-01-02: each effect is in Data/Sounds/Sounds.xml, up to three deep, and heard from its side of the screen.
-   The pan reaches one side only at half as far again as the screen's edge, so nothing is ever in one ear alone.
+   At the screen's edge an effect is heard from that side only (question 5).
    CIOXAudio went from 300 lines to 150.
 8. Positions: a listener and moving emitters, for flat and 3D games.
    - Distance sets the volume. The pan is how much of the direction lies across the listener, or across the screen in
@@ -130,23 +130,19 @@ Left out
 Surround output, headphone 3D, an editor for sounds, and a mixer for games running on the HCP65 itself.
 
 
-Questions
----------
-
-Each says what was built meanwhile, so nothing waits for an answer.
+Questions, answered 2027-01-02
+------------------------------
 
 1. Which game does step 9 give sound to, Melee or SiberCity?
-   Built as Melee: it is small, and its ships and shots suit positions.
-2. Where do Melee's sounds come from?  It had none.
-   Built as sounds made in code out of tones and noise, so there are no files and no licence to settle.  The other way
-   is recordings in a Sounds.xml, as Into Oblivion X has: only MakeMeleeSound would go.
+   Melee, as built.
+2. Where do Melee's sounds come from?  Built as sounds made in code out of tones and noise.
+   ElevenLabs: its sounds are made and listened to first, then Melee reads them from a Sounds.xml, as Into Oblivion X
+   does, and MeleeSoundMaker goes.  Its plan has to allow them in a released game.
 3. Are a game's effects varied enough, or too much?
-   Built as up to 5% in volume and 3% in pitch each time one is played, which a sound can set for itself.
+   As built: up to 5% in volume and 3% in pitch each time one is played, which a sound can set for itself.
 4. Should the games run with less delay than 100 ms?
-   Built as 100 ms, as before.  30 ms held on this machine through PipeWire.  waveOut has to be measured on the Windows
-   PC first.
+   100 ms until waveOut is measured on the Windows PC.  30 ms held on this machine through PipeWire.
 5. Should a sound far off to one side be in one ear only?
-   Built as no in Into Oblivion X, where the screen's edge keeps some in both, and as yes in the library when a game
-   asks for it.
+   Yes, in Into Oblivion X too, at the screen's edge.  Built.
 6. Is Melee's Doppler wanted?
-   Built as on: a ship going past is heard up to a tone or so higher coming and lower going.
+   Yes, as built: a ship going past is heard up to a tone or so higher coming and lower going.
