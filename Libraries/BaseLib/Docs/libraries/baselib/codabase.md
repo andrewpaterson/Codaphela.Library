@@ -10,9 +10,9 @@ The Codabase knows nothing about objects; it stores bytes.  How objects live in 
 to the root, hollows, freeing) is on [Objects](../standardlib/objects.md); this page is about how they get to the
 database and back.
 
-Only the tests keep objects in a Codabase.  The applications call [`ObjectsInit(void)`], which gives [`CObjects`] no
-data connection, and save in formats of their own.  HCP65-Sculpt's program that evolves old files gives it one, but
-that is a file of objects and not a Codabase.
+SiberCity keeps its saved city in a Codabase, as objects that the root holds (SiberCityLib's CSavedCity).  The other
+applications call [`ObjectsInit(void)`], which gives [`CObjects`] no data connection, and save in formats of their own.
+HCP65-Sculpt's program that evolves old files gives it one, but that is a file of objects and not a Codabase.
 
 ## What it is for
 
@@ -867,7 +867,7 @@ Not built:
 - A read-only mode.  When it is built, changing a stored object fails as the object is marked dirty, which points at
   the code making the change: with layering nothing writes to a read-only layer, so a refused write is a bug.  A new
   object is allowed, and it is an error only when it would have to be written.
-- [`CObjects`] doesn't use transactions, and no application stores its objects in a Codabase.
+- [`CObjects`] doesn't use transactions.
 - A write set doesn't spill: a session keeps everything [`CObjects`] saves in memory until Close, so flushing before a
   free doesn't yet free memory for the virtual memory use.  A writable layer with no durability (no brackets, no
   fsync) isn't built either.
