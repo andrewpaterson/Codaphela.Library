@@ -114,6 +114,8 @@ initialised in one of two ways ([basic.start.init] p2):
   object of static storage, a reference bound to one, and an object made by a `constexpr`
   constructor from constants, even when the variable isn't `constexpr`
   (`#!case BasicConstantInitialisationOfObjects`, `#!case BasicConstantInitialisationTables`).
+  The initialiser is the definition's, so a variable that a header declares `extern` first, or a
+  static member, is no different (`#!case BasicConstantInitialisationAfterExtern`).
 - **Dynamic initialisation.**  Anything else: an initialiser that calls a function that isn't
   `constexpr`, or reads a variable that isn't constant, or an object whose constructor isn't
   `constexpr`.  The variable is in the data as zeros until its routine in the init table makes it.

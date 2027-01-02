@@ -567,7 +567,8 @@ The compiler differs from C++14 here: a name declared `extern` (or plainly, for 
 ## Start and termination
 
 <!-- tests BasicStaticBeforeDynamicInitialisation BasicConstantInitialisationOfObjects
-BasicConstantInitialisationTables BasicConstantInitialisedIsNoConstantRefused
+BasicConstantInitialisationTables BasicConstantInitialisationAfterExtern
+BasicConstantInitialisedIsNoConstantRefused
 BasicDynamicInitialisationOrder GlobalObjects -->
 
 The rules are here; how the start-up code does them is on [Start-up and Exit](startup.md).
@@ -587,8 +588,10 @@ Variables with static storage are first zero, then initialised ([basic.start.ini
 - **Constant initialisation** comes first, before any code runs: a constant expression's value, an
   address of an object with static storage (a pointer to one, a reference bound to one, a table of
   them), and an object made by a `constexpr` constructor from constants, with a destructor or not
-  (`#!case BasicConstantInitialisationOfObjects`, `#!case BasicConstantInitialisationTables`).  So
-  a dynamic initialiser that reads a variable defined later in its unit reads its constant value
+  (`#!case BasicConstantInitialisationOfObjects`, `#!case BasicConstantInitialisationTables`).  A
+  variable declared `extern` before its definition, or a static member defined after its class, is
+  initialised so too (`#!case BasicConstantInitialisationAfterExtern`).  So a dynamic
+  initialiser that reads a variable defined later in its unit reads its constant value
   (`#!case BasicStaticBeforeDynamicInitialisation`).
 - **Dynamic initialisation** is everything else, a class object's constructor call
   (`#!case GlobalObjects`) or an initialiser that calls a function.  A unit's are done in the
@@ -923,7 +926,7 @@ a base class, or `char` and `unsigned char`; access through anything else is und
 
 ## Alignment
 
-<!-- tests BasicAlignment BasicAlignasObjects BasicAlignmentLocals
+<!-- tests BasicAlignment BasicAlignasObjects BasicAlignasAfterExtern BasicAlignmentLocals
 BasicAlignmentNotPowerOfTwoRefused BasicAlignmentLocalNotPowerOfTwoRefused -->
 
 Each object type has an *alignment*: the addresses an object of it may have are multiples of it
@@ -940,8 +943,9 @@ local (`#!case BasicAlignmentNotPowerOfTwoRefused`,
 `alignas` gives an extended alignment, of any power of two, to a class, a member or a variable
 (global, static or local), and the object is placed at it.  `#!case BasicAlignasObjects` shows
 `alignas(16)` on a global, `alignas(8)` on a local and on a static local, and alignment through a
-class's or a member's `alignas`.  Locals are aligned at every depth of call, after any number of
-bytes of other locals (`#!case BasicAlignmentLocals`).
+class's or a member's `alignas`.  One on a variable's definition counts where an earlier `extern`
+declaration has none (`#!case BasicAlignasAfterExtern`).  Locals are aligned at every depth of call,
+after any number of bytes of other locals (`#!case BasicAlignmentLocals`).
 
 Libc65's allocation functions give 8, so a `new` of a type aligned more strictly than 8 is refused
 where it is written ([Casts and Memory](casts-and-memory.md#alignment)).

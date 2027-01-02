@@ -745,16 +745,17 @@ uint32 CCPPConstants::Evaluate(CCPPVariable* pcVariable, const char* szName)
 	}
 	szInitialiser.Init();
 	NewName("__initialise", &szInitialiser);
-	//A variable template's instance has its own bindings.  A class template instance's static member has the class's:
-	//those its definition is being made with (CCPPInstantiator::DefineInstanceStatics', under its own parameter names,
-	//with the class's outside them for the initialiser the class gave it) when it is, else the class's.
-	pcBindings = pcVariable->mpcBindings;
+	//A variable template's instance has its own bindings, and a variable that has been defined those of its definition
+	//(CCPPInstantiator::DefineInstanceStatics', under its own parameter names).  A class template instance's static
+	//member with the initialiser its class gave it has the class's: those its definition is being made with (with the
+	//class's outside them) when it is, else the class's.
+	pcBindings = pcVariable->mpcDefinition ? pcVariable->mpcDefinitionBindings : pcVariable->mpcBindings;
 	if ((pcVariable->meStorage == CPPVS_Local) || (pcVariable->meStorage == CPPVS_Static))
 	{
 		//A local is of the function being written, whose bindings are in use.
 		pcBindings = mpcUnit->GetContext()->GetBindings();
 	}
-	if (!pcBindings && pcVariable->mpcClass && pcVariable->mpcClass->mpcBindings)
+	if (!pcBindings && !pcVariable->mpcDefinition && pcVariable->mpcClass && pcVariable->mpcClass->mpcBindings)
 	{
 		pcBindings = mpcUnit->GetContext()->GetBindings();
 		if (!pcBindings || (pcBindings->mpcClass != pcVariable->mpcClass))

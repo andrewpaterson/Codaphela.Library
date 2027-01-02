@@ -1790,22 +1790,48 @@ int CCPPClasses::ObjectAlignment(SCPP65Type* psType)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A variable's alignment: its type's, or more where alignas asks it on the
-// declaration or of the type's class.  *piAlignas is what alignas asks (0
-// for nothing), which a place in a frame may not give.  [basic.align]
+// A variable's alignment: its type's, or more where alignas asks it on its
+// definition, its first declaration or of the type's class.  *piAlignas is
+// what alignas asks (0 for nothing), which a place in a frame may not
+// give.  [basic.align]
 //
 //////////////////////////////////////////////////////////////////////////
 int CCPPClasses::VariableAlignment(CCPPVariable* pcVariable, int* piAlignas)
 {
-	CCPPSyntaxInitDeclarator*		pcInit;
-	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
-	int								iAlign;
-	int								iAlignas;
-	int								iDeclared;
+	CCPPSyntax*		pcFirst;
+	int				iAlign;
+	int				iAlignas;
+	int				iDeclared;
 
 	iAlign = ObjectAlignment(pcVariable->mpsType);
 	iAlignas = CCPPClassLayout::TypeAlignas(pcVariable->mpsType);
-	pcInit = mpcUnit->GetInstantiator()->VariableDeclarator(pcVariable);
+	iDeclared = DeclaratorAlignment(mpcUnit->GetInstantiator()->VariableDeclarator(pcVariable));
+	iAlignas = (iDeclared > iAlignas) ? iDeclared : iAlignas;
+	pcFirst = pcVariable->mpcDefinition ? pcVariable->mpcSymbol->mpcDeclaration : NULL;
+	if (pcFirst && (pcFirst != pcVariable->mpcDefinition) && (pcFirst->GetKind() == CPPS_InitDeclarator))
+	{
+		iDeclared = DeclaratorAlignment((CCPPSyntaxInitDeclarator*)pcFirst);
+		iAlignas = (iDeclared > iAlignas) ? iDeclared : iAlignas;
+	}
+	*piAlignas = iAlignas;
+	return (iAlignas > iAlign) ? iAlignas : iAlign;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The strictest alignment the alignas specifiers of a declared variable
+// ask for, before its declaration or after its name: 0 for none, or with
+// no declarator (NULL).  [dcl.align]
+//
+//////////////////////////////////////////////////////////////////////////
+int CCPPClasses::DeclaratorAlignment(CCPPSyntaxInitDeclarator* pcInit)
+{
+	CCPPSyntaxSimpleDeclaration*	pcDeclaration;
+	int								iAlignas;
+	int								iDeclared;
+
+	iAlignas = 0;
 	if (pcInit)
 	{
 		pcDeclaration = (CCPPSyntaxSimpleDeclaration*)pcInit->mpcParent;
@@ -1817,8 +1843,7 @@ int CCPPClasses::VariableAlignment(CCPPVariable* pcVariable, int* piAlignas)
 		iDeclared = AlignasAlignment(&pcInit->mpcDeclarator->macpAttributes);
 		iAlignas = (iDeclared > iAlignas) ? iDeclared : iAlignas;
 	}
-	*piAlignas = iAlignas;
-	return (iAlignas > iAlign) ? iAlignas : iAlign;
+	return iAlignas;
 }
 
 

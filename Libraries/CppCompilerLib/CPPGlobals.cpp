@@ -284,6 +284,13 @@ bool CCPPGlobals::GlobalDeclaration(CCPPSyntaxSimpleDeclaration* pcDeclaration, 
 			continue;
 		}
 		pcVariable->mbDefined = true;
+		if (!pcVariable->mpcTemplate && !pcVariable->mpcInClassInitialiser)
+		{
+			//What it is initialised with is this declaration's, not an earlier extern one's or its class's.  A member
+			//that its class initialises is as the class declares it (constexpr).
+			pcVariable->mpcDefinition = pcInit;
+			pcVariable->mpcDefinitionBindings = mpcContext->GetBindings();
+		}
 		pcVariable->mpsType = psType;
 		CompleteDeclaredArrays(pcVariable);
 		if (!mpcUnit->GetTypeChecker()->CheckDeclared(psType, pcInit, pcInitialiser))

@@ -82,6 +82,7 @@ public:
 	int						AlignasAlignment(CArraySyntax* papcSpecifiers, bool bClass = false);
 	int						ObjectAlignment(SCPP65Type* psType);
 	int						VariableAlignment(CCPPVariable* pcVariable, int* piAlignas);
+	int						DeclaratorAlignment(CCPPSyntaxInitDeclarator* pcInit);
 	CCPPVariable*			FindStatic(CCPPClass* pcClass, int64 lliName);
 	bool					IsConstantMember(CCPPVariable* pcVariable);
 	bool					IsDefinedBefore(CCPPClass* pcClass, CCPPSyntax* pcNode);

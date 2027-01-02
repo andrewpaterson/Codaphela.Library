@@ -39,6 +39,8 @@ void CCPPVariable::Init(CCPPSymbol* pcSymbol, SCPP65Type* psType, ECPPStorage eS
 	mpcClass = NULL;
 	mpcInClassInitialiser = NULL;
 	mpcOutsideInitialiser = NULL;
+	mpcDefinition = NULL;
+	mpcDefinitionBindings = NULL;
 	mbDefined = false;
 	mbSpecialised = false;
 	mbUsed = false;

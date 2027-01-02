@@ -638,7 +638,8 @@ bool CCPPConstantFolder::NameConstant(CCPPSyntaxIdExpression* pcId, int64* plliV
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The value of a const integer initialised with a constant, or of a static
+// The value of a const integer initialised with a constant (by its
+// definition, where extern const int k; declared it first), or of a static
 // const member of pcClass (NULL for one the unit has once) initialised in
 // its class, or after it by its definition (const int S::k = 8;) once that
 // is read.
@@ -657,6 +658,11 @@ bool CCPPConstantFolder::ConstInteger(CCPPSymbol* pcSymbol, CCPPClass* pcClass, 
 	if (((pcSymbol->meKind != CPPSK_Variable) && (pcSymbol->meKind != CPPSK_Field)) || !pcInit || (pcInit->GetKind() != CPPS_InitDeclarator))
 	{
 		return false;
+	}
+	pcVariable = (!pcInit->mpcInitializer && (pcSymbol->meKind == CPPSK_Variable)) ? mpcUnit->GetVariable(pcSymbol) : NULL;
+	if (pcVariable && pcVariable->mpcDefinition)
+	{
+		pcInit = pcVariable->mpcDefinition;
 	}
 	pcInitialiser = pcInit->mpcInitializer;
 	pcBindings = pcClass ? pcClass->mpcBindings : NULL;

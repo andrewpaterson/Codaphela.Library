@@ -51,7 +51,8 @@ program runs: `Pick(0)` and `Guarded(-1)`, which reads a global, give 7 and the 
 ConstantConstDoubleRefused ConstantVolatileRefused ConstantStaticMemberOutside
 ConstantClassTemplateStaticMember ConstantObjects ConstantLocalObjects ConstexprNotConstant
 ConstexprAggregate ConstexprArray ConstexprString ConstexprReferencesAndPointers
-ConstantReadBeforeInitialiserRefused ConstantConstClassObjectRefused ConstantStaticLocal*
+ConstantReadBeforeInitialiserRefused ConstantDefinedAfterExtern ConstantConstClassObjectRefused
+ConstantStaticLocal*
 TestCPPConstantMutableAndReference -->
 
 Reading the value of an object (the lvalue to rvalue conversion) is allowed in a constant
@@ -97,7 +98,8 @@ enumeration are constants (`#!case ConstantConstVariables`):
 
 A `const int` read before its initialiser is no constant:
 `extern const int k; int a[k]; const int k = 3;` is refused
-(`#!case ConstantReadBeforeInitialiserRefused`).
+(`#!case ConstantReadBeforeInitialiserRefused`).  After `const int k = 3;` it is one, though
+`extern` declared it first, and so is a `constexpr` variable (`#!case ConstantDefinedAfterExtern`).
 
 #### constexpr objects
 

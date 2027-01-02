@@ -796,10 +796,10 @@ void CCPPInstantiator::SpecialiseMemberTemplate(CCPPTemplate* pcPrimary, CCPPSyn
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The init-declarator a variable is declared by: its symbol's, or for a
-// variable template's instance its template's (or explicit
-// specialisation's), whose symbol all its instances share.  NULL if it
-// has none.
+// The init-declarator a variable is declared by: its definition's once
+// that is read, else its symbol's (the first), or for a variable
+// template's instance its template's (or explicit specialisation's), whose
+// symbol all its instances share.  NULL if it has none.
 //
 //////////////////////////////////////////////////////////////////////////
 CCPPSyntaxInitDeclarator* CCPPInstantiator::VariableDeclarator(CCPPVariable* pcVariable)
@@ -809,6 +809,10 @@ CCPPSyntaxInitDeclarator* CCPPInstantiator::VariableDeclarator(CCPPVariable* pcV
 	if (pcVariable->mpcTemplate)
 	{
 		return (CCPPSyntaxInitDeclarator*)((CCPPSyntaxSimpleDeclaration*)pcVariable->mpcTemplate->mpcDefinition)->macpDeclarators.GetPtr(0);
+	}
+	if (pcVariable->mpcDefinition)
+	{
+		return pcVariable->mpcDefinition;
 	}
 	pcDeclaration = pcVariable->mpcSymbol ? pcVariable->mpcSymbol->mpcDeclaration : NULL;
 	return (pcDeclaration && (pcDeclaration->GetKind() == CPPS_InitDeclarator)) ? (CCPPSyntaxInitDeclarator*)pcDeclaration : NULL;
