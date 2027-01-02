@@ -5,6 +5,7 @@
 #include "SupportLib/Sound.h"
 #include "WindowLib/SoundCelVoice.h"
 #include "WindowLib/SoundGlide.h"
+#include "WindowLib/SoundLimiter.h"
 #include "WindowLib/SoundMixer.h"
 #include "WinRefLib/WinRefSoundFactory.h"
 #include "WinRefLib/WinRefSoundMixer.h"
@@ -205,6 +206,96 @@ void TestSoundGlide(void)
 	cGlide.SetTarget(0.25, 0);
 	AssertTrue(cGlide.GetValue() == 0.25);
 	AssertLSize(0, cGlide.NumFrames());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A limiter turns both sides down together at the frame that's too loud,
+// holds, and comes back up to change nothing again.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundLimiter(void)
+{
+	CSoundLimiter	cLimiter;
+	float64			afLeft[100];
+	float64			afRight[100];
+	int				i;
+	int				iBlock;
+	float64			fLast;
+	bool			bRising;
+
+	cLimiter.Init();
+	for (i = 0; i < 100; i++)
+	{
+		afLeft[i] = (i % 2 == 0) ? 1.0 : -1.0;
+		afRight[i] = 0.1;
+	}
+	cLimiter.Limit(afLeft, afRight, 100, 1000);
+	AssertTrue(afLeft[0] == 1.0);
+	AssertTrue(afLeft[99] == -1.0);
+	AssertTrue(afRight[99] == 0.1);
+	AssertTrue(cLimiter.GetGain() == 1.0);
+
+	//At 1,000 frames a second it holds for 10 and comes up by 1/250 each.
+	for (i = 0; i < 100; i++)
+	{
+		afLeft[i] = 0.5;
+		afRight[i] = -0.25;
+	}
+	afRight[10] = -2.0;
+	cLimiter.Limit(afLeft, afRight, 100, 1000);
+	AssertTrue(afLeft[9] == 0.5);
+	AssertDouble(-1.0, afRight[10], 6);
+	AssertDouble(0.25, afLeft[10], 6);
+	AssertDouble(0.25, afLeft[20], 6);
+	AssertDouble(-0.125, afRight[20], 6);
+	AssertDouble(0.5 * 0.504, afLeft[21], 6);
+
+	fLast = afLeft[99];
+	bRising = true;
+	for (iBlock = 0; iBlock < 3; iBlock++)
+	{
+		for (i = 0; i < 100; i++)
+		{
+			afLeft[i] = 0.5;
+			afRight[i] = -0.25;
+		}
+		cLimiter.Limit(afLeft, afRight, 100, 1000);
+		bRising = bRising && (afLeft[0] >= fLast);
+		fLast = afLeft[99];
+	}
+	AssertTrue(bRising);
+	AssertTrue(fLast == 0.5);
+	AssertTrue(cLimiter.GetGain() == 1.0);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Two voices that together pass full scale are turned down together, not
+// cut off: the one heard after it is as loud as it was against the other.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestSoundVoiceLimited(Ptr<CWinRefSoundFactory> pSoundFactory)
+{
+	CTestVoiceMixer			cMixer;
+	Ptr<CSoundCelVoice>		pLeft;
+	Ptr<CSoundCelVoice>		pBoth;
+
+	cMixer.Init(pSoundFactory);
+	pBoth = MakeLevelVoice(24576, 24576, true);
+	pLeft = MakeLevelVoice(24576, 0, true);
+	cMixer.mpMixer->AddVoice(pBoth);
+	cMixer.mpMixer->AddVoice(pLeft);
+	cMixer.Mix(100);
+	AssertInt(32767, cMixer.Left(0));
+	AssertInt(16384, cMixer.Right(0));
+	AssertInt(16384, cMixer.Right(99));
+
+	pLeft = NULL;
+	pBoth = NULL;
+	cMixer.Kill();
 }
 
 
@@ -614,6 +705,7 @@ void TestSoundVoice(void)
 	ObjectsInit();
 
 	TestSoundGlide();
+	TestSoundLimiter();
 	pSoundFactory = OTMalloc<CWinRefSoundFactory>(&gcMemoryAllocator);
 	TestSoundVoiceVolume(pSoundFactory);
 	TestSoundVoicePan(pSoundFactory);
@@ -621,6 +713,7 @@ void TestSoundVoice(void)
 	TestSoundVoicePause(pSoundFactory);
 	TestSoundVoiceFadeOut(pSoundFactory);
 	TestSoundVoiceGroup(pSoundFactory);
+	TestSoundVoiceLimited(pSoundFactory);
 	pSoundFactory = NULL;
 	TestSoundVoiceNoOutput();
 

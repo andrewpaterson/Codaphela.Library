@@ -206,6 +206,7 @@
     <ClInclude Include="SoundMixer.h" />
     <ClInclude Include="SoundGlide.h" />
     <ClInclude Include="SoundGroup.h" />
+    <ClInclude Include="SoundLimiter.h" />
     <ClInclude Include="SoundVoice.h" />
     <ClInclude Include="SoundCelVoice.h" />
     <ClInclude Include="SoundStreamVoice.h" />
@@ -382,6 +383,7 @@
     <ClCompile Include="SoundMixer.cpp" />
     <ClCompile Include="SoundGlide.cpp" />
     <ClCompile Include="SoundGroup.cpp" />
+    <ClCompile Include="SoundLimiter.cpp" />
     <ClCompile Include="SoundVoice.cpp" />
     <ClCompile Include="SoundCelVoice.cpp" />
     <ClCompile Include="SoundStreamVoice.cpp" />

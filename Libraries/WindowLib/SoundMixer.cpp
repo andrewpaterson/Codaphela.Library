@@ -42,6 +42,7 @@ void CSoundMixer::Init(CNativeSoundFactory* pcSoundFactory, uint32 uiSampleRate)
 	muiLeadMs = SOUND_MIXER_DEFAULT_LEAD_MS;
 	mfVolume = 1.0;
 	mcVolume.Init(1.0);
+	mcLimiter.Init();
 	mpfMix = NULL;
 	mpfBlock = NULL;
 	mpaiFrames = NULL;
@@ -78,6 +79,7 @@ void CSoundMixer::Class(void)
 	U_UInt32(muiLeadMs);
 	U_Float64(mfVolume);
 	U_Unknown(CSoundGlide, mcVolume);
+	U_Unknown(CSoundLimiter, mcLimiter);
 	U_Pointer(mpfMix);
 	U_Pointer(mpfBlock);
 	U_Pointer(mpaiFrames);
@@ -444,7 +446,8 @@ void CSoundMixer::MixFrames(lsize uiFrames)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Under the lock.  The mix at the mixer's volume, as the host's samples.
+// Under the lock.  The mix at the mixer's volume, kept within full scale,
+// as the host's samples.
 //
 //////////////////////////////////////////////////////////////////////////
 void CSoundMixer::WriteFrames(lsize uiFrames)
@@ -459,6 +462,7 @@ void CSoundMixer::WriteFrames(lsize uiFrames)
 	cVolume = mcVolume;  //Both sides go by the same gain.
 	cVolume.Multiply(pfLeft, uiFrames);
 	mcVolume.Multiply(pfRight, uiFrames);
+	mcLimiter.Limit(pfLeft, pfRight, uiFrames, muiSampleRate);
 	for (uiFrame = 0; uiFrame < uiFrames; uiFrame++)
 	{
 		ConvertSampleFromFloat(&mpaiFrames[uiFrame * 2], PT_int16, pfLeft[uiFrame]);

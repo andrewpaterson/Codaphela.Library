@@ -92,6 +92,15 @@ its latency and its most latency ahead (155 ms by default), not until its buffer
 song.  A song played once finishes when the last of what it rendered has been played, and a tail shorter than the
 latency is played without waiting for the stream to fill.
 
+## Full scale
+
+A mix of many voices can pass what the host's samples hold.  [`CSoundLimiter`] then turns the whole mix down, both sides
+alike, rather than cut the tops off its waves, which is heard as a crackle.
+
+It turns down at the very frame that is too loud, by just enough, stays there for 10 ms after the last peak (the cycle of
+a low note), and comes back up over 250 ms at most.  It doesn't look ahead, so it adds no delay.  A mix that stays within
+full scale isn't changed at all.
+
 ## Outputs
 
 | Factory | Library | Plays through |
@@ -102,6 +111,10 @@ latency is played without waiting for the stream to fill.
 
 The sound factory is separate from the window factory, so a window library doesn't depend on a sound library.
 
+A game sets a shorter lead, 30 to 40 ms, so that a sound is heard when it happens.  waveOut counts a buffer as full until
+it ends, so its buffers are 5 ms, and Windows' timer is made finer while it's open, or the mixer's thread would be woken
+too late ([`CWinWaveoutSoundMixer`]).
+
 With no output, because none could be opened or PulseAudio's stream was lost, the mixer goes by the clock and throws
 away what it mixes ([`CSoundMixer::NumClockFrames`]).  Voices still play and finish, so a program that waits for one
 before it goes on isn't left waiting.
@@ -111,6 +124,6 @@ before it goes on isn't left waiting.
 | Test | Covers |
 |---|---|
 | [`TestWindowLib/TestSoundMixer.cpp`] | the lead, cels, loops, streams, modules against their players' own renders, the thread, no output |
-| [`TestWindowLib/TestSoundVoice.cpp`] | the glide, volume, pan, pitch, pause, fading out and groups |
+| [`TestWindowLib/TestSoundVoice.cpp`] | the glide, volume, pan, pitch, pause, fading out, groups and the limiter |
 
 TestSoundVoice also runs on the 65C64 and the W65C816.

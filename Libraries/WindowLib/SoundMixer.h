@@ -26,6 +26,7 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "StandardLib/Array.h"
 #include "SoundGlide.h"
+#include "SoundLimiter.h"
 #include "SoundVoice.h"
 #include "BaseLib/ThreadRole.h"
 
@@ -70,6 +71,7 @@ protected:
 	uint32					muiLeadMs;
 	float64					mfVolume;
 	CSoundGlide				mcVolume;		//The mixer's thread's: mfVolume, as it is heard.
+	CSoundLimiter			mcLimiter;		//The mixer's thread's.
 	float64*				mpfMix;			//Left samples then right samples.
 	float64*				mpfBlock;		//One voice's, the same.
 	int16*					mpaiFrames;
