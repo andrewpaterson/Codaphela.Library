@@ -69,6 +69,15 @@
     <ClCompile Include="CPPProgramLinker.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
+    <ClCompile Include="CPPStoredUnits.cpp">
+      <Filter>Source\Build\Unit</Filter>
+    </ClCompile>
+    <ClCompile Include="CPPLibraryUnits.cpp">
+      <Filter>Source\Build\Unit</Filter>
+    </ClCompile>
+    <ClCompile Include="CPPUnitFiles.cpp">
+      <Filter>Source\Build\Unit</Filter>
+    </ClCompile>
     <ClCompile Include="CPPUnitSchedule.cpp">
       <Filter>Source\Build\Unit</Filter>
     </ClCompile>
@@ -346,6 +355,9 @@
       <Filter>Source\IR</Filter>
     </ClCompile>
     <ClCompile Include="IRImports.cpp">
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
+    </ClCompile>
+    <ClCompile Include="IRImportsTurn.cpp">
       <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClCompile>
     <ClCompile Include="IRInliner.cpp">
@@ -741,6 +753,9 @@
     <ClCompile Include="NameSet.cpp">
       <Filter>Source\Preprocessor\Names</Filter>
     </ClCompile>
+    <ClCompile Include="NameValues.cpp">
+      <Filter>Source\Preprocessor\Names</Filter>
+    </ClCompile>
     <ClCompile Include="PPHeaderCache.cpp">
       <Filter>Source\Preprocessor\Headers</Filter>
     </ClCompile>
@@ -952,6 +967,15 @@
     </ClInclude>
     <ClInclude Include="CPPProgramLinker.h">
       <Filter>Source\Build</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPStoredUnits.h">
+      <Filter>Source\Build\Unit</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPLibraryUnits.h">
+      <Filter>Source\Build\Unit</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPUnitFiles.h">
+      <Filter>Source\Build\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPPUnitSchedule.h">
       <Filter>Source\Build\Unit</Filter>
@@ -1209,6 +1233,9 @@
       <Filter>Source\IR</Filter>
     </ClInclude>
     <ClInclude Include="IRImports.h">
+      <Filter>Source\IR\Optimiser\Interprocedural</Filter>
+    </ClInclude>
+    <ClInclude Include="IRImportsTurn.h">
       <Filter>Source\IR\Optimiser\Interprocedural</Filter>
     </ClInclude>
     <ClInclude Include="IRInliner.h">
@@ -1605,6 +1632,9 @@
       <Filter>Source\Preprocessor\Directives</Filter>
     </ClInclude>
     <ClInclude Include="NameSet.h">
+      <Filter>Source\Preprocessor\Names</Filter>
+    </ClInclude>
+    <ClInclude Include="NameValues.h">
       <Filter>Source\Preprocessor\Names</Filter>
     </ClInclude>
     <ClInclude Include="PPHeaderCache.h">

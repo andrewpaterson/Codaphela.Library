@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/ConstructorCall.h"
+#include "BaseLib/FNVHash.h"
 #include "IRPrinter.h"
 #include "IRParser.h"
 #include "IRInliner.h"
@@ -48,6 +49,10 @@ void CIRImports::Init(size uiMaxInstructions)
 	mfResume = NULL;
 	mpvResumeContext = NULL;
 	muiForcedTurn = SIZE_MAX;
+	maulliHashes.Init();
+	mpsRecord = NULL;
+	mpsBefore = NULL;
+	mcLost.Init();
 }
 
 
@@ -57,6 +62,8 @@ void CIRImports::Init(size uiMaxInstructions)
 //////////////////////////////////////////////////////////////////////////
 void CIRImports::Kill(void)
 {
+	mcLost.Kill();
+	maulliHashes.Kill();
 	masParked.Kill();
 	mcModuleLock.Kill();
 	mcTurnChanged.Kill();
@@ -75,6 +82,7 @@ void CIRImports::ResetTurns(void)
 	mcMutex.Lock();
 	muiTurn = 0;
 	muiForcedTurn = SIZE_MAX;
+	mcLost.ReInit();
 	mcMutex.Unlock();
 }
 
@@ -106,12 +114,18 @@ void CIRImports::BeginTurn(size uiTurn)
 void CIRImports::EndTurn(size uiTurn)
 {
 	void*			pvNext;
-	CNameSet*		pcNotFound;
+	SIRParkedUnit	sNext;
 	SIRParkedUnit*	psParked;
 	size			ui;
 
-	pcNotFound = NULL;
 	mcMutex.Lock();
+	if ((muiTurn == uiTurn) && mpsRecord)
+	{
+		//Before the next turn starts, which may be that of one of them.
+		mcMutex.Unlock();
+		ResumeChanged();
+		mcMutex.Lock();
+	}
 	while (muiTurn < uiTurn)
 	{
 		mcTurnChanged.Wait(&mcMutex);
@@ -119,6 +133,8 @@ void CIRImports::EndTurn(size uiTurn)
 	pvNext = NULL;
 	if (muiTurn == uiTurn)
 	{
+		mpsRecord = NULL;
+		mpsBefore = NULL;
 		muiTurn++;
 		mcTurnChanged.WakeAll();
 
@@ -128,8 +144,8 @@ void CIRImports::EndTurn(size uiTurn)
 			psParked = masParked.Get(ui);
 			if (psParked->uiTurn == muiTurn)
 			{
-				pvNext = psParked->pvUnit;
-				pcNotFound = psParked->pcNotFound;
+				sNext = *psParked;
+				pvNext = sNext.pvUnit;
 				masParked.RemoveAt(ui);
 				break;
 			}
@@ -139,11 +155,7 @@ void CIRImports::EndTurn(size uiTurn)
 
 	if (pvNext)
 	{
-		if (pcNotFound)
-		{
-			pcNotFound->Kill();
-			free(pcNotFound);
-		}
+		KillParked(&sNext);
 		mfResume(mpvResumeContext, pvNext, false);
 	}
 }
@@ -174,15 +186,16 @@ void CIRImports::EndRead(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In a unit's turn: whether a function named in paszNotFound, which the
-// unit looked for before its turn and didn't find, has been exported since
-// (the unit must do its work again, in its turn).  With SetForceMisses each
-// turn misses the first time it asks.
+// In a unit's turn: whether a function the unit looked for before its turn
+// and didn't find has been exported since, or more is known now of a symbol
+// it took with one it did find (the unit must do its work again, in its
+// turn).  With SetForceMisses each turn misses the first time it asks.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CIRImports::Missed(CArrayChars* paszNotFound)
+bool CIRImports::Missed(CIRImportsUse* pcUse)
 {
 	size	ui;
+	int		iSymbol;
 	bool	bMissed;
 
 	bMissed = false;
@@ -191,9 +204,14 @@ bool CIRImports::Missed(CArrayChars* paszNotFound)
 		muiForcedTurn = muiTurn;
 		bMissed = true;
 	}
-	for (ui = 0; (ui < paszNotFound->NumElements()) && !bMissed; ui++)
+	for (ui = 0; (ui < pcUse->maszNotFound.NumElements()) && !bMissed; ui++)
 	{
-		bMissed = Find(paszNotFound->GetText(ui)) != NULL;
+		bMissed = Find(pcUse->maszNotFound.GetText(ui)) != NULL;
+	}
+	for (ui = 0; (ui < pcUse->mmMarks.NumElements()) && !bMissed; ui++)
+	{
+		iSymbol = mcModule.FindSymbol(pcUse->mmMarks.GetKey(ui));
+		bMissed = (iSymbol < 0) || ((mcModule.GetSymbolAttributes((uint32)iSymbol) & IRSA_Carried) != *pcUse->mmMarks.GetValue(ui));
 	}
 	if (bMissed)
 	{
@@ -245,10 +263,12 @@ bool CIRImports::AnyFound(CArrayChars* paszNames)
 // paszNotFound (which it looked for and didn't find, NULL for none to
 // watch) has been exported already (IRA_Stale).  Parked, it is resumed in
 // its turn, or as stale as soon as one of them is exported.  Only one of
-// those resumes it.
+// those resumes it.  A unit that arrives to replay psReplay is resumed
+// stale when something it took is found to have changed (ResumeChanged),
+// and is stale already if that has been; NULL for one that doesn't.
 //
 //////////////////////////////////////////////////////////////////////////
-EIRArrival CIRImports::Arrive(size uiTurn, void* pvUnit, CArrayChars* paszNotFound)
+EIRArrival CIRImports::Arrive(size uiTurn, void* pvUnit, CArrayChars* paszNotFound, SIRImportsTurn* psReplay)
 {
 	SIRParkedUnit*	psParked;
 	CNameSet*		pcNotFound;
@@ -274,7 +294,7 @@ EIRArrival CIRImports::Arrive(size uiTurn, void* pvUnit, CArrayChars* paszNotFou
 	{
 		eArrival = IRA_Turn;
 	}
-	else if (pcNotFound && AnyFound(paszNotFound))
+	else if ((pcNotFound && AnyFound(paszNotFound)) || (psReplay && !MayBeAsFound(psReplay)))
 	{
 		muiStale++;
 		eArrival = IRA_Stale;
@@ -286,6 +306,7 @@ EIRArrival CIRImports::Arrive(size uiTurn, void* pvUnit, CArrayChars* paszNotFou
 		psParked->uiTurn = uiTurn;
 		psParked->pvUnit = pvUnit;
 		psParked->pcNotFound = pcNotFound;
+		psParked->psReplay = psReplay;
 	}
 	mcMutex.Unlock();
 
@@ -304,11 +325,11 @@ EIRArrival CIRImports::Arrive(size uiTurn, void* pvUnit, CArrayChars* paszNotFou
 // it are resumed, stale.
 //
 //////////////////////////////////////////////////////////////////////////
-void CIRImports::Exported(const char* szName)
+void CIRImports::ResumeStale(const char* szName)
 {
 	size				ui;
 	SIRParkedUnit*		psParked;
-	CArrayTemplate<SIRParkedUnit>	asStale;
+	CArrayIRParkedUnits	asStale;
 	size				uiLength;
 
 	uiLength = strlen(szName);
@@ -325,15 +346,239 @@ void CIRImports::Exported(const char* szName)
 		}
 	}
 	mcMutex.Unlock();
+	ResumeStale(&asStale);
+	asStale.Kill();
+}
 
-	for (ui = 0; ui < asStale.NumElements(); ui++)
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The units, no longer parked, are resumed as stale.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRImports::ResumeStale(CArrayIRParkedUnits* pasStale)
+{
+	size	ui;
+
+	for (ui = 0; ui < pasStale->NumElements(); ui++)
 	{
-		psParked = asStale.Get(ui);
+		KillParked(pasStale->Get(ui));
+		mfResume(mpvResumeContext, pasStale->Get(ui)->pvUnit, true);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// psParked is no longer parked: the names it waited for are freed.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRImports::KillParked(SIRParkedUnit* psParked)
+{
+	if (psParked->pcNotFound)
+	{
 		psParked->pcNotFound->Kill();
 		free(psParked->pcNotFound);
-		mfResume(mpvResumeContext, psParked->pvUnit, true);
+		psParked->pcNotFound = NULL;
 	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// At the end of the turn of a unit that was compiled, and is recorded: if
+// it gave something else than in the build before (mpsBefore), the units
+// parked to replay that can't any more are resumed, stale.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRImports::ResumeChanged(void)
+{
+	CArrayIRParkedUnits	asStale;
+	SIRParkedUnit*		psParked;
+	const char*			szName;
+	size				ui;
+
+	if (mpsBefore && mpsRecord->GivesAs(mpsBefore))
+	{
+		return;
+	}
+	asStale.Init();
+	mcMutex.Lock();
+	for (ui = 0; mpsBefore && (ui < mpsBefore->asExported.NumElements()); ui++)
+	{
+		szName = mpsBefore->asExported.Get(ui)->szName.Text();
+		if (!Find(szName))
+		{
+			mcLost.FindOrAddIndex(szName);
+		}
+	}
+	for (ui = masParked.NumElements(); ui > 0; ui--)
+	{
+		psParked = masParked.Get(ui - 1);
+		if (psParked->psReplay && !MayBeAsFound(psParked->psReplay))
+		{
+			asStale.Add(psParked);
+			masParked.RemoveAt(ui - 1);
+			muiStale++;
+		}
+	}
+	mcMutex.Unlock();
+	ResumeStale(&asStale);
 	asStale.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In a unit's turn: what it exports from now to the turn's end goes in
+// psRecord.  psBefore is what was recorded of the unit in the build before,
+// NULL if nothing was: units waiting to replay that took from it what
+// has changed needn't wait for their turns (ResumeChanged).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRImports::Record(SIRImportsTurn* psRecord, SIRImportsTurn* psBefore)
+{
+	mpsRecord = psRecord;
+	mpsBefore = psBefore;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In a unit's turn: whether compiled in it the unit would take from the
+// imports what it took when psTurn was recorded, and would export the same
+// functions but for those another unit has exported already.  Before its
+// turn (not bInTurn) what the imports haven't yet may still come, unless it
+// is a function that is lost (mcLost); what they have that the unit didn't
+// find stays.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRImports::IsAsFound(SIRImportsTurn* psTurn, bool bInTurn)
+{
+	CIRFunction*	pcFunction;
+	const char*		szName;
+	uint64			ulliValue;
+	uint8			uiKnown;
+	size			uiPosition;
+	int				iSymbol;
+
+	uiPosition = 0;
+	while ((szName = psTurn->cFound.Next(&uiPosition, &ulliValue)) != NULL)
+	{
+		pcFunction = Find(szName);
+		if (pcFunction ? (GetFunctionHash(pcFunction) != ulliValue) : (bInTurn || mcLost.HasKey(szName)))
+		{
+			return false;
+		}
+	}
+	uiPosition = 0;
+	while ((szName = psTurn->cNotFound.Next(&uiPosition)) != NULL)
+	{
+		if (Find(szName))
+		{
+			return false;
+		}
+	}
+	uiPosition = 0;
+	while ((szName = psTurn->cPresent.Next(&uiPosition)) != NULL)
+	{
+		if (!Find(szName) && (bInTurn || mcLost.HasKey(szName)))
+		{
+			return false;
+		}
+	}
+	uiPosition = 0;
+	while ((szName = psTurn->cMarks.Next(&uiPosition, &ulliValue)) != NULL)
+	{
+		iSymbol = mcModule.FindSymbol(szName);
+		uiKnown = (iSymbol >= 0) ? (mcModule.GetSymbolAttributes((uint32)iSymbol) & IRSA_Carried) : (uint8)0;
+		if (bInTurn ? ((iSymbol < 0) || (uiKnown != (uint8)ulliValue)) : ((uiKnown & ~(uint8)ulliValue) != 0))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Before a unit's turn, holding mcMutex: whether psTurn may still be as the
+// unit would find things in it (IsAsFound).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRImports::MayBeAsFound(SIRImportsTurn* psTurn)
+{
+	bool	bResult;
+
+	BeginRead();
+	bResult = IsAsFound(psTurn, false);
+	EndRead();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In a unit's turn: exports what psTurn recorded, as exporting its functions
+// one by one (Export) would.  False if they couldn't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRImports::Replay(SIRImportsTurn* psTurn)
+{
+	SIRImportsFunction*	psFunction;
+	CArrayChars			aszExported;
+	const char*			szName;
+	uint64				ulliValue;
+	size				uiPosition;
+	size				ui;
+	int					iSymbol;
+	bool				bResult;
+
+	bResult = true;
+	aszExported.Init();
+	mcModuleLock.Lock();
+	for (ui = 0; bResult && (ui < psTurn->asExported.NumElements()); ui++)
+	{
+		psFunction = psTurn->asExported.Get(ui);
+		if (!Find(psFunction->szName.Text()))
+		{
+			bResult = ParseFunction(psFunction->szText.Text(), psFunction->szName.Text(), psFunction->ulliHash);
+			aszExported.Add(psFunction->szName.Text());
+		}
+	}
+	uiPosition = 0;
+	while (aszExported.NumElements() && ((szName = psTurn->cKnown.Next(&uiPosition, &ulliValue)) != NULL))
+	{
+		iSymbol = mcModule.FindSymbol(szName);
+		if (iSymbol >= 0)
+		{
+			mcModule.SetSymbolAttributes((uint32)iSymbol, (uint8)ulliValue);
+		}
+	}
+	mcModuleLock.Unlock();
+
+	for (ui = 0; ui < aszExported.NumElements(); ui++)
+	{
+		ResumeStale(aszExported.GetText(ui));
+	}
+	aszExported.Kill();
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Nothing is exported, and the first turn is next (no unit is compiling).
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRImports::Restart(void)
+{
+	mcModule.Kill();
+	mcModule.Init();
+	mcModule.AddDefaultSpace();
+	maulliHashes.ReInit();
+	ResetTurns();
 }
 
 
@@ -478,29 +723,35 @@ bool CIRImports::IsExportable(CIRModule* pcModule, CIRFunction* pcFunction)
 //////////////////////////////////////////////////////////////////////////
 bool CIRImports::Export(CIRModule* pcModule, CIRFunction* pcFunction)
 {
-	CChars		szText;
-	CIRPrinter	cPrinter;
-	CIRParser	cParser;
-	CCPPErrors	cErrors;
-	bool		bResult;
-	size		ui;
-	int			iSymbol;
+	SIRImportsFunction*	psFunction;
+	const char*			szName;
+	CChars				szText;
+	CIRPrinter			cPrinter;
+	uint64				ulliHash;
+	bool				bResult;
+	size				ui;
+	int					iSymbol;
 
-	if (!IsExportable(pcModule, pcFunction) || Find(pcModule->GetSymbolName(pcFunction->muiSymbol)))
+	if (!IsExportable(pcModule, pcFunction))
 	{
+		return false;
+	}
+	szName = pcModule->GetSymbolName(pcFunction->muiSymbol);
+	if (Find(szName))
+	{
+		if (mpsRecord)
+		{
+			mpsRecord->cPresent.Add(szName);
+		}
 		return false;
 	}
 	szText.Init();
 	cPrinter.Init(pcModule, &szText);
 	cPrinter.PrintFunction(pcFunction);
 	cPrinter.Kill();
+	ulliHash = FNVHash64(szText.Text(), szText.Length());
 	mcModuleLock.Lock();
-	cErrors.Init();
-	cParser.Init(&mcModule, &cErrors, "imports");
-	bResult = cParser.Parse(szText.Text());
-	cParser.Kill();
-	cErrors.Kill();
-	szText.Kill();
+	bResult = ParseFunction(szText.Text(), szName, ulliHash);
 
 	//What goes with the function's symbols into this module (IRSA_Carried): its restrict symbols stay restrict, the
 	//functions it calls in registers are called in them, those that write nothing (itself too) still write nothing,
@@ -516,11 +767,81 @@ bool CIRImports::Export(CIRModule* pcModule, CIRFunction* pcFunction)
 		}
 	}
 	mcModuleLock.Unlock();
+	if (mpsRecord)
+	{
+		if (mpsRecord->asExported.NumElements() == 0)
+		{
+			RecordKnown(pcModule);
+		}
+		psFunction = mpsRecord->asExported.Add();
+		psFunction->szName.Init(szName);
+		psFunction->szText.Init(szText.Text());
+		psFunction->ulliHash = ulliHash;
+	}
+	szText.Kill();
 	if (bResult)
 	{
-		Exported(pcModule->GetSymbolName(pcFunction->muiSymbol));
+		ResumeStale(szName);
 	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Adds the function szText is the IR text of, named szName, with its hash
+// (GetFunctionHash).  Holding mcModuleLock.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CIRImports::ParseFunction(const char* szText, const char* szName, uint64 ulliHash)
+{
+	CIRParser	cParser;
+	CCPPErrors	cErrors;
+	bool		bResult;
+	size		uiHashes;
+	int			iSymbol;
+
+	cErrors.Init();
+	cParser.Init(&mcModule, &cErrors, "imports");
+	bResult = cParser.Parse(szText);
+	cParser.Kill();
+	cErrors.Kill();
+	iSymbol = mcModule.FindSymbol(szName);
+	if (iSymbol < 0)
+	{
+		return false;
+	}
+	uiHashes = maulliHashes.NumElements();
+	if (uiHashes < mcModule.maszSymbols.NumElements())
+	{
+		maulliHashes.Resize(mcModule.maszSymbols.NumElements());
+		memset(maulliHashes.Get(uiHashes), 0, (maulliHashes.NumElements() - uiHashes) * sizeof(uint64));
+	}
+	*maulliHashes.Get((size)iSymbol) = ulliHash;
+	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// What pcModule, the unit's, knows of every symbol that isn't the unit's own
+// goes with each function it exports to those of them the imports have: all
+// of it is recorded, as in another build the imports may have others.
+//
+//////////////////////////////////////////////////////////////////////////
+void CIRImports::RecordKnown(CIRModule* pcModule)
+{
+	size	ui;
+	uint8	uiKnown;
+
+	for (ui = 0; ui < pcModule->maszSymbols.NumElements(); ui++)
+	{
+		uiKnown = pcModule->GetSymbolAttributes((uint32)ui) & IRSA_Carried;
+		if (uiKnown && !IsLocalSymbol(pcModule, (uint32)ui))
+		{
+			mpsRecord->cKnown.Add(pcModule->GetSymbolName((uint32)ui), uiKnown);
+		}
+	}
 }
 
 
@@ -541,6 +862,18 @@ CIRFunction* CIRImports::Find(const char* szName)
 	}
 	pcFunction = mcModule.FindFunction((uint32)iSymbol);
 	return (pcFunction && (pcFunction->NumBlocks() != 0)) ? pcFunction : NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of the exported function's text: another function of its name, in
+// another build, has another.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CIRImports::GetFunctionHash(CIRFunction* pcFunction)
+{
+	return *maulliHashes.Get(pcFunction->muiSymbol);
 }
 
 

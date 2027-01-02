@@ -68,13 +68,13 @@ bool CCPPUnit::MissedImports(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// After GenerateBeforeTurn: the functions the IR front end looked for in
-// the imports and didn't find, NULL if it has none.
+// After GenerateBeforeTurn: what the IR front end took from the imports,
+// and looked for in them and didn't find.
 //
 //////////////////////////////////////////////////////////////////////////
-CArrayChars* CCPPUnit::GetNotImported(void) const
+CIRImportsUse* CCPPUnit::GetImportsUse(void) const
 {
-	return mpcIRFrontEnd->GetNotImported();
+	return mpcIRFrontEnd->GetImportsUse();
 }
 
 

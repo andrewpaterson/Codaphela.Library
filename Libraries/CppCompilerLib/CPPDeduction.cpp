@@ -1696,6 +1696,7 @@ bool CCPPDeduction::SameTypes(CArrayCPP65Types* papsTypes, CArrayCPP65Types* pap
 //
 //
 //////////////////////////////////////////////////////////////////////////
+//noinspection NearDuplicate: an array of values is walked as SameTypes walks one of types; only the walk is shared.
 bool CCPPDeduction::SameValues(CArrayCPPTemplateValues* pasValues, CArrayCPPTemplateValues* pasOthers)
 {
 	size	i;

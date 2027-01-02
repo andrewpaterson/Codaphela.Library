@@ -48,9 +48,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 //
 // The functions are inlined (InlineUnit) before the unit's turn with the
 // imports, with those exported so far.  In its turn (FinishUnit) it checks
-// none it didn't find has been exported since: if one has, it returns
-// false, keeping its turn, and the unit must be generated again
-// (CCPPUnit::MissedImports).
+// none it didn't find has been exported since, and no more is known of
+// those it found: if it is, it returns false, keeping its turn, and the
+// unit must be generated again (CCPPUnit::MissedImports).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPP65IRFrontEnd::InlineUnit(void)
@@ -71,7 +71,7 @@ void CCPP65IRFrontEnd::InlineUnit(void)
 	cInliner.Init(&mcModule, sLimits.uiInstructions, sLimits.uiLoopInstructions, sLimits.uiCalls);
 	cInliner.SetForwardersJump(sLimits.bForwardersJump);
 	//Other units' functions are found before the unit's turn, and checked in it (CIRImports::Missed).
-	cInliner.SetImports(mpcUnit->GetImports(), &maszMissing, &maszNotImported);
+	cInliner.SetImports(mpcUnit->GetImports(), &maszMissing, &mcImportsUse);
 	mpcProfiledCaller = NULL;
 	if (InliningProfile())
 	{
@@ -212,7 +212,7 @@ bool CCPP65IRFrontEnd::FinishUnit(void)
 	if (mpcUnit->GetImports())
 	{
 		mpcUnit->GetImports()->BeginTurn(mpcUnit->GetImportsTurn());
-		if (mpcUnit->GetImports()->Missed(&maszNotImported))
+		if (mpcUnit->GetImports()->Missed(&mcImportsUse))
 		{
 			return false;
 		}

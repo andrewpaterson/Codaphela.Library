@@ -587,7 +587,7 @@ void CCPPExceptions::PartsExceptions(CCPPClass* pcClass, ECPPSpecialMember eMemb
 	bConst = ((eMember == CPPSM_Copy) || (eMember == CPPSM_Assign)) && mpcBinder->CopiesFromConst(pcClass, eMember == CPPSM_Assign);
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		psType = pcClass->macBases.Get(i)->pcClass->mpsType;
+		psType = pcClass->BaseType(i);
 		ClassExceptions(psType, mpcUnit->GetTypes()->Qualified(psType, bConst, false), eMember, pcDest);
 	}
 	for (i = 0; i < pcClass->macVirtualBases.NumElements(); i++)

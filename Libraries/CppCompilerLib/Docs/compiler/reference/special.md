@@ -72,6 +72,7 @@ SpecialDefaultConstructorConstRefused SpecialDefaultConstructorMemberRefused
 SpecialDefaultConstructorBaseRefused SpecialDefaultConstructorArrayMemberRefused
 SpecialDefaultConstructorInnerPartRefused SpecialDefaultConstructorDeletedMemberRefused
 SpecialDefaultConstructorPartsKept SpecialNoImplicitDefaultRefused SpecialDefaultedConstructor
+SpecialDefaultedConstructorZeroed
 SpecialConstexprImplicitConstructor TrivialConstructor* TrivialClassDefaulted TrivialClassDeleted
 SpecialPartDeletedDestructorNewRefused -->
 
@@ -85,7 +86,9 @@ the other members are zero ([dcl.init] p8, the same case).
 
 A class that declares any constructor gets no default constructor from the compiler, so `S s;` with
 only `S(int)` is refused (`#!case SpecialNoImplicitDefaultRefused`).  `S() = default;` asks for the
-compiler's one beside the program's others (`#!case SpecialDefaultedConstructor`).
+compiler's one beside the program's others (`#!case SpecialDefaultedConstructor`), so `S()` and `S{}` zero
+the object there too ([`CCPPClass::IsZeroedFirst`], `#!case SpecialDefaultedConstructorZeroed`).  One
+defined `= default` after the class is the program's ([dcl.fct.def.default] p5), and they don't.
 
 The compiler's default constructor is deleted, and making an object with it refused, when it
 couldn't make every part ([class.ctor] p4):
@@ -144,7 +147,7 @@ aren't zeroed.  The zeroing costs the array's size in time each time an object i
 
 ## Temporary objects
 
-<!-- tests SpecialTemporaryLifetime TemporariesDestroyed TemporariesReverseOrder
+<!-- tests SpecialUnnamed* SpecialTemporaryLifetime TemporariesDestroyed TemporariesReverseOrder
 ConditionalTemporaryOrder SpecialTemporaryBoundToReference ReferenceBoundToTemporary
 SpecialTemporaryOfReferenceCall ReferenceMemberAndGlobal ReferenceTemporaryScopes
 GlobalReferenceTemporaries StaticObjectTemporary* AggregateReferenceTemporary*
@@ -155,6 +158,19 @@ returned, a conversion makes a prvalue, an exception is thrown, and by some init
 ([class.temporary] p1).  When a copy or move of one is left out
 ([copy elision](#copy-elision)), what the left out copy would need must still be allowed: its
 constructor and the destructor must be accessible and not deleted (the same paragraph).
+
+So must the destructor of every object that has no name, where it is made
+([`CCPPBinder::ReachesDestructor`]).  With a private or deleted `~X()`, these are refused:
+
+- `X();` (`#!case SpecialUnnamedPrivateDestructorRefused`,
+  `#!case SpecialUnnamedDeletedDestructorRefused`) and `const X& r = X();`
+  (`#!case SpecialUnnamedReferenceRefused`);
+- an argument for a parameter of type `X` (`#!case SpecialUnnamedArgumentRefused`);
+- a call of a function that returns an `X` (`#!case SpecialUnnamedResultRefused`), and
+  `return X();` in one (`#!case SpecialUnnamedReturnRefused`).
+
+The class's own functions and its friends may do each of them, `new X` may be written anywhere, and
+the call that is `decltype`'s whole operand makes no object (`#!case SpecialUnnamedDestroyed`).
 
 A temporary is destroyed as the last step of the full expression it was made in, an exception
 leaving that expression too ([class.temporary] p3).  `make().v() + T().v()` has destroyed both by
@@ -518,7 +534,8 @@ SpecialClassOperatorNewHidesGlobalRefused TestCPPSpecialVirtualDeleteTaken
 SpecialClassOperatorNewReached SpecialClassOperatorNewPrivateRefused
 SpecialClassOperatorNewArrayPrivateRefused SpecialClassOperatorNewProtectedRefused
 SpecialClassOperatorDelete*PrivateRefused SpecialNewOperatorDeletePrivateRefused
-SpecialNewPlacementDeletePrivateRefused -->
+SpecialNewPlacementDeletePrivateRefused SpecialDeletedOperatorDelete*
+SpecialVirtualDestructorPrivateDeleteRefused SpecialVirtualDestructorTwoDeletesRefused -->
 
 A class may declare its own `operator new`, `operator delete`, `operator new[]` and
 `operator delete[]`.  Each is a static member, whether or not `static` is written
@@ -551,6 +568,20 @@ for:
   (`#!case SpecialNewOperatorDeletePrivateRefused`), or a placement one with the same arguments
   (`#!case SpecialNewPlacementDeletePrivateRefused`).
 
+A deleted one can't be used: `delete p` is refused ([dcl.fct.def.delete] p2,
+`#!case SpecialDeletedOperatorDeleteRefused`), and `delete[] p` for a deleted `operator delete[]`
+(`#!case SpecialDeletedOperatorDeleteArrayRefused`).  `::delete p` doesn't ask for it, and nor does
+`new S` (`#!case SpecialDeletedOperatorDeleteUnused`).
+
+A virtual destructor frees the object when `delete` calls it, so its class must have an
+`operator delete` that it can use, whether or not anything is deleted ([class.dtor] p12).  One that the
+program defines is refused where the function is deleted
+(`#!case SpecialDeletedOperatorDeleteVirtualRefused`,
+`#!case SpecialDeletedOperatorDeleteOutsideRefused`) or is found in two bases
+(`#!case SpecialVirtualDestructorTwoDeletesRefused`).  One that the compiler writes is deleted, so an
+object of a class whose base has a private one can't be destroyed
+(`#!case SpecialVirtualDestructorPrivateDeleteRefused`).
+
 As they are static, C++14 refuses a virtual one ([class.free] p6); the compiler accepts
 `virtual void operator delete(void*)` (`#!case TestCPPSpecialVirtualDeleteTaken`).
 
@@ -569,11 +600,12 @@ initialiser chooses, and those without one by the default constructor ([class.in
 
 ### Member initialisers
 
-<!-- tests MemberInitialisers SpecialMemInitialiserNotMemberRefused
+<!-- tests MemberInitialisers SpecialMemInitialiserArray* SpecialMemInitialiserNotMemberRefused
 SpecialMemInitialiserTwiceRefused SpecialMemInitialiserOverDefault SpecialMemInitialiserUsesEarlier
 ParameterNamedAsMember SpecialReferenceMemberUninitialisedRefused
 SpecialConstMemberUninitialisedRefused ClassUnionConstructorMakesNamedMember
 SpecialPackAndTypedefBaseInitialisers TestCPPSpecialBaseNamedTwoWays SpecialUncalled*
+SpecialMemInitialiserBaseZeroed
 SpecialInitAnonymousUnion* SpecialInitBaseAnonymousUnionRefused -->
 
 A constructor's definition may list, after `:`, initialisers of its direct bases, its virtual
@@ -585,7 +617,8 @@ own ([class.base.init] p7).
   direct or virtual base, or the class itself: `S() : b(1)` without a `b` is refused
   ([class.base.init] p2, `#!case SpecialMemInitialiserNotMemberRefused`).  A base may be named by a
   typedef of it, and `M(v)...` initialises each base of a pack expansion ([class.base.init] p3,
-  p16, `#!case SpecialPackAndTypedefBaseInitialisers`).
+  p16, `#!case SpecialPackAndTypedefBaseInitialisers`).  `M()` and `M{}` zero a base whose class has no
+  default constructor of its own ([dcl.init] p8, `#!case SpecialMemInitialiserBaseZeroed`).
 - A part named twice is refused ([class.base.init] p5, `#!case SpecialMemInitialiserTwiceRefused`).
   C++14 refuses a name that is both a direct base and a virtual base of a base ([class.base.init]
   p4); the compiler accepts it (`#!case TestCPPSpecialBaseNamedTwoWays`).
@@ -597,6 +630,12 @@ own ([class.base.init] p7).
   `S() { }` is refused for `int& r;` and for `const int k;`
   (`#!case SpecialReferenceMemberUninitialisedRefused`,
   `#!case SpecialConstMemberUninitialisedRefused`).
+- An array member takes a list in braces, `t{3, 5}`, a string, or nothing, `t()`, which zeroes it
+  (`#!case SpecialMemInitialiserArray`).  Values in parentheses, `t(3, 5)`, are refused
+  ([dcl.init] p17, [`CCPPFunctionDeclarer::CheckMemberInitialisers`],
+  `#!case SpecialMemInitialiserArrayObjectsRefused`,
+  `#!case SpecialMemInitialiserArrayNumbersRefused`,
+  `#!case SpecialMemInitialiserArrayInstanceRefused`).
 - A union's constructor initialises at most one member, the one it names, and none if it names none
   ([class.base.init] p8, `#!case ClassUnionConstructorMakesNamedMember`).
 - A member of an anonymous union is named as any member is, and is initialised in its place among
@@ -618,6 +657,15 @@ for an `int* p` (`#!case SpecialUncalledListOtherTypeRefused`), `n{4.5}` for an 
 constructors takes (`#!case SpecialUncalledListNoConstructorRefused`) or that only a private one does
 (`#!case SpecialUncalledListPrivateBaseRefused`).  A virtual base, an array, a reference, a bit-field and
 a pack of bases are taken (`#!case SpecialUncalledListTakes`).
+
+Each part that the constructor doesn't name is asked for too, called or not ([class.base.init] p8,
+[`CCPPBinder::MakesPart`]).  `Y() { }` is refused where a member has only an `X(int)`
+(`#!case SpecialUncalledLeftOutMemberRefused`, `#!case SpecialUncalledLeftOutOutsideRefused`) or a
+private default constructor (`#!case SpecialUncalledLeftOutPrivateRefused`), and so for an array's
+elements (`#!case SpecialUncalledLeftOutArrayRefused`), a base
+(`#!case SpecialUncalledLeftOutBaseRefused`) and a virtual base of a base
+(`#!case SpecialUncalledLeftOutVirtualBaseRefused`).  A constructor that is only declared, and a class
+template's that isn't used, aren't asked (`#!case SpecialUncalledLeftOutTaken`).
 
 Calling a member function, or using `typeid` or `dynamic_cast` on the object, in an initialiser
 before the bases are all made is undefined ([class.base.init] p14).
@@ -1098,14 +1146,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
     constructors](#inheriting-constructors));
   - copying or destroying a union whose member's copy constructor or destructor isn't trivial
     ([Classes](classes.md#members-with-constructors)).
-  - an object that is made and destroyed without a name, a temporary, an argument or what a function
-    returns, of a class whose destructor is private or deleted (tried);
-  - a constructor that nothing calls and that gives nothing to a member or a base that can't be made
-    so ([class.base.init] p8; tried); one that is called is refused;
-  - a class's deleted `operator delete` used by `delete`, and a virtual destructor of a class that
-    can't reach its base's (tried);
-  - a deleted virtual function overriding one that isn't, and the other way about (tried);
-  - an array member of objects given values in parentheses, `X t[2];` and `t(3, 5)` (tried);
 - It refuses what C++14 takes:
   - a conversion function to its own class ([conversion functions](#conversion-functions));
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting

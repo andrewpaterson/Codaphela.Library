@@ -232,6 +232,7 @@ public:
 	CCPPClass*		FindFieldClass(SCPPField* psField);
 	CCPPClass*		FindFieldOwner(int64 lliName);
 	SCPPField*		FindOwnField(int64 lliName);
+	SCPP65Type*		BaseType(size uiBase);
 	SCPP65Type*		InnermostFieldType(size uiField);
 	bool			InOneUnion(int64 lliFirst, int64 lliSecond);
 	CCPPSymbol*		FindMemberSymbol(int64 lliName, ECPPSymbolKind eKind, CCPPClass** ppcClass);
@@ -246,6 +247,7 @@ public:
 	SCPPField*		AggregateField(size uiValue);
 	bool			NeedsConstructor(void);
 	bool			HasTrivialDefaultConstructor(void);
+	bool			IsZeroedFirst(void);
 	bool			NeedsDestructor(void);
 	bool			HasWritableField(void);
 	bool			HasCopyConstructor(void);

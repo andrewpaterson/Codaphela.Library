@@ -124,7 +124,11 @@ The functions a declaration or expression calls without naming them are checked 
 - a private constructor where an object is made outside the class
   (`#!case AccessPrivateConstructorRefused`, `#!case PrivateConstructor`);
 - a private copy constructor where an object is copied
-  (`#!case AccessPrivateCopyConstructorRefused`);
+  (`#!case AccessPrivateCopyConstructorRefused`), one declared `= default` by a `return` too
+  (`#!case AccessDefaultedCopyReturnedRefused`, `#!case AccessDefaultedCopyReturnedProtectedRefused`),
+  of a local as well, though the copy may be left out (`#!case AccessDefaultedCopyReturnedLocalRefused`),
+  which a private move constructor refuses first (`#!case AccessDefaultedMoveReturnedRefused`); a member
+  function may (`#!case AccessDefaultedCopyReturned`);
 - a private destructor where a variable must be destroyed ([class.dtor] p11,
   `#!case AccessPrivateDestructorRefused`), or where `delete` destroys one
   (`#!case AccessDeletePrivateDestructorRefused`).
@@ -402,11 +406,20 @@ Which template, and which instance of one, a friend names is on
 
 ### Which class a friend is
 
+<!-- tests AccessFriendTypes AccessFriendNameNotDeclaredRefused AccessFriendNameOfVariableRefused
+AccessFriendNameDependentRefused -->
+
 A friend class is known by the class its name means.  `friend C;` and `friend class C;` work;
 `friend Ct;` with `Ct` a `typedef` of a class, and `friend T;` in a class template, are taken but
 make no friend, so their uses are refused.  C++14 makes the class a friend in both ([class.friend]
 p3).  A class template's instances are one class here ([above](#public-protected-and-private)), so
 `friend struct Box<int>;` makes every `Box` a friend.
+
+What a friend without a class's key names must be a type, `friend int;` too, which makes none
+(`#!case AccessFriendTypes`).  `friend X;` is refused where there is no `X`
+(`#!case AccessFriendNameNotDeclaredRefused`) or it is a variable
+(`#!case AccessFriendNameOfVariableRefused`).  In a class template, `friend T::X;` is refused, as it
+needs `typename` or `struct` ([temp.res] p3, `#!case AccessFriendNameDependentRefused`).
 
 ## Protected members
 
@@ -634,8 +647,6 @@ The compiler accepts these, which C++14 refuses:
   members, and a friend `Box<int>` makes every instance a friend.
 - A type, static data member or enumerator that a class has from a private or protected base,
   named alone in a class derived from that class ([Base classes](#base-classes)).
-- A `return` that copies an object by a private or protected copy constructor declared `= default`
-  (tried).
 - A private or protected nested class as a base of a class with no right to it; a private member
   in a constant worked out at compile time or in a default argument of a function that isn't
   called; and an access specifier changing a member's access when it is declared again

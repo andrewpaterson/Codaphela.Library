@@ -121,6 +121,7 @@ public:
 	void					SetStatistics(CCPPCompileStatistics* pcStatistics);
 
 	bool					Generate(const char* szName, const char* szSource, bool bProgram, CChars* pszAssembly, CChars* pszErrors);
+	void					ListingName(const char* szUnit, CChars* pszPath);
 	bool					WriteListing(const char* szUnit, CChars* pszAssembly, CChars* pszErrors);
 	bool					WriteListing(const char* szUnit, CCPP65Assembly* pcAssembly, CChars* pszErrors);
 	bool					WriteLayouts(CChars* pszErrors);
@@ -130,7 +131,6 @@ public:
 
 protected:
 	bool					CheckDebugCode(const char* szName, const char* szSource, bool bProgram, CChars* pszAssembly, CChars* pszErrors);
-	void					ListingName(const char* szUnit, CChars* pszPath);
 };
 
 

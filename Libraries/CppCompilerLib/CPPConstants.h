@@ -171,6 +171,8 @@ protected:
 	bool					InitialisesOneOf(CCPPSyntaxFunctionDefinition* pcDefinition, CCPPSyntaxClassSpecifier* pcClass, bool* pbMembers);
 	CCPPSyntaxClassSpecifier*	AnonymousClass(CCPPSyntaxSimpleDeclaration* pcDeclaration);
 	bool					NeedsInitialiser(CCPPSyntaxDeclSpecifiers* pcSpecifiers, CCPPSyntaxDeclarator* pcDeclarator, CCPPSyntax* pcNode);
+	bool					LeavesValueless(CCPPClass* pcClass, CCPPSyntax* pcNode);
+	bool					HasEveryValue(SIRObject* psObject, SCPP65Type* psType, size uiOffset);
 	bool					IsConstexpr(CCPPFunction* pcFunction);
 };
 

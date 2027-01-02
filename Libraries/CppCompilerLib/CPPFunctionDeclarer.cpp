@@ -1591,7 +1591,9 @@ bool CCPPFunctionDeclarer::DefaultedError(CCPPSyntaxFunctionDefinition* pcDefini
 // A constructor or a destructor the program writes destroys each base and
 // member of its object, a constructor where a later one's throws: an error
 // (and false) where one can't be (CCPPBinder::DestroysParts).  A delegating
-// constructor leaves that to the other.  [class.base.init] 10, [class.dtor] 8
+// constructor leaves that to the other.  A virtual destructor frees its object
+// too, where delete asks it to (CCPPBinder::DestructorFrees).
+// [class.base.init] 10, [class.dtor] 8, 12
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPFunctionDeclarer::CheckPartsDestroyed(CCPPFunction* pcFunction)
@@ -1604,6 +1606,10 @@ bool CCPPFunctionDeclarer::CheckPartsDestroyed(CCPPFunction* pcFunction)
 	if (((pcFunction->meKind != CPPFK_Constructor) && (pcFunction->meKind != CPPFK_Destructor)) || !pcDefinition || !pcClass || !mpcUnit->GetClasses()->CompleteClass(pcClass, pcDefinition))
 	{
 		return true;
+	}
+	if ((pcFunction->meKind == CPPFK_Destructor) && (pcFunction->mbVirtual || pcClass->FindOverridden(pcFunction)) && !mpcUnit->GetBinder()->DestructorFrees(pcClass))
+	{
+		return mpcDiagnostics->Error(pcDefinition->mpcDeclarator, "A virtual destructor uses its class's operator delete, which is deleted, two bases' or can't be reached");
 	}
 	if (Delegates(pcFunction) || mpcUnit->GetBinder()->DestroysParts(pcClass, false))
 	{
@@ -1640,10 +1646,115 @@ bool CCPPFunctionDeclarer::Delegates(CCPPFunction* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether an array member may be initialised by pcInitialiser: a list in
+// braces, () or a string in parentheses.  Whether the array takes what the
+// list has or the string is asked where it is made.  [dcl.init] 17
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::InitialisesArray(CCPPSyntax* pcInitialiser)
+{
+	CArraySyntax*	papcElements;
+
+	if (!pcInitialiser || (pcInitialiser->GetKind() != CPPS_ParenthesisedInitializer))
+	{
+		return true;
+	}
+	papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
+	return !papcElements || (papcElements->NumElements() == 0) || ((papcElements->NumElements() == 1) && mpcUnit->GetTypeChecker()->IsStringLiteral(papcElements->GetPtr(0)));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a constructor can make each base and each member of its class that
+// its member initialisers don't name: by a default constructor it reaches,
+// or a default member initialiser.  A virtual base, direct or not, is made by
+// the complete object's constructor, and an abstract class makes none.  An
+// error (and false) if not.  [class.base.init] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::MakesUnnamed(CCPPClass* pcClass, CArraySyntax* papcInitialisers, CCPPSyntaxFunctionDefinition* pcDefinition)
+{
+	CCPPBinder*	pcBinder;
+	SCPPField*	psField;
+	SCPP65Type*	psType;
+	size		i;
+	bool		bMakes;
+
+	pcBinder = mpcUnit->GetBinder();
+	bMakes = true;
+	for (i = 0; bMakes && (i < pcClass->macBases.NumElements()); i++)
+	{
+		bMakes = pcClass->macBases.Get(i)->bVirtual || NamesBase(papcInitialisers, pcClass->macBases.Get(i)->pcClass) || pcBinder->MakesPart(pcClass->macBases.Get(i)->pcClass, pcClass, true, pcDefinition);
+	}
+	for (i = 0; bMakes && !pcClass->IsAbstract() && (i < pcClass->macVirtualBases.NumElements()); i++)
+	{
+		bMakes = NamesBase(papcInitialisers, pcClass->macVirtualBases.Get(i)->pcClass) || pcBinder->MakesPart(pcClass->macVirtualBases.Get(i)->pcClass, pcClass, true, pcDefinition);
+	}
+	for (i = 0; bMakes && (i < pcClass->macFields.NumElements()); i++)
+	{
+		psField = pcClass->macFields.Get(i);
+		psType = psField->psType->InnermostElement();
+		if (psField->pcSymbol && !psField->pcInitialiser && psType->IsClass() && !NamesField(papcInitialisers, psField))
+		{
+			bMakes = pcBinder->MakesPart(psType->pcClass, pcClass, false, pcDefinition);
+		}
+	}
+	return bMakes || mpcDiagnostics->Error(pcDefinition->mpcDeclarator, "The constructor gives nothing to a base or a member that can't be made without: name it in the member initialisers");
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a constructor's member initialisers name the class's field.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::NamesField(CArraySyntax* papcInitialisers, SCPPField* psField)
+{
+	CCPPSyntaxMemberInitializer*	pcMember;
+	size							i;
+
+	for (i = 0; i < papcInitialisers->NumElements(); i++)
+	{
+		pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(i);
+		if ((pcMember->mpcName->mpcSymbol == psField->pcSymbol) || (mpcUnit->GetComponentName(pcMember->mpcName->GetLast()) == psField->lliName))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a constructor's member initialisers name the class's base.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::NamesBase(CArraySyntax* papcInitialisers, CCPPClass* pcBase)
+{
+	CCPPSyntaxMemberInitializer*	pcMember;
+	size							i;
+
+	for (i = 0; i < papcInitialisers->NumElements(); i++)
+	{
+		pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(i);
+		if (!(pcMember->mpcName->mpcSymbol && (pcMember->mpcName->mpcSymbol->meKind == CPPSK_Field)) && (mpcUnit->GetNames()->GetNameClass(pcMember->mpcName, pcMember) == pcBase))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A constructor's member initialisers: each names a member or a base of
 // its class, once; a delegating one (naming the class) is the only one;
 // and a reference member, or a const one of a type with no constructor of
-// its own, that no default member initialiser gives a value is named.
+// its own, that no default member initialiser gives a value is named; and
+// so is a base or a member that can't be made by default (MakesUnnamed).
 // [class.base.init] 2, 4, 6, 8
 //
 //////////////////////////////////////////////////////////////////////////
@@ -1662,7 +1773,6 @@ bool CCPPFunctionDeclarer::CheckMemberInitialisers(CCPPFunction* pcFunction)
 	size							j;
 	int								iOffset;
 	bool							bDelegating;
-	bool							bNamed;
 
 	pcDefinition = pcFunction->mpcDefinition;
 	pcClass = pcFunction->mpcClass;
@@ -1713,6 +1823,10 @@ bool CCPPFunctionDeclarer::CheckMemberInitialisers(CCPPFunction* pcFunction)
 			}
 		}
 		psField = pcNamed ? NULL : pcClass->FindField(lliName, &iOffset);
+		if (psField && psField->psType->IsArray() && !InitialisesArray(pcMember->mpcInitializer))
+		{
+			return mpcDiagnostics->Error(pcMember, "An array member is given values in braces: in parentheses it takes none, or the string an array of characters is");
+		}
 		if (psField && !mpcUnit->GetExceptions()->CheckFieldExceptions(psField, pcMember->mpcInitializer, false))
 		{
 			//A member that is a pointer to a function declared noexcept, given one that isn't.  [except.spec] 5
@@ -1727,22 +1841,12 @@ bool CCPPFunctionDeclarer::CheckMemberInitialisers(CCPPFunction* pcFunction)
 	for (i = 0; i < pcClass->macFields.NumElements(); i++)
 	{
 		psField = pcClass->macFields.Get(i);
-		if (!psField->NeedsValue())
-		{
-			continue;
-		}
-		bNamed = false;
-		for (j = 0; !bNamed && (j < papcInitialisers->NumElements()); j++)
-		{
-			pcMember = (CCPPSyntaxMemberInitializer*)papcInitialisers->GetPtr(j);
-			bNamed = (pcMember->mpcName->mpcSymbol == psField->pcSymbol) || (mpcUnit->GetComponentName(pcMember->mpcName->GetLast()) == psField->lliName);
-		}
-		if (!bNamed)
+		if (psField->NeedsValue() && !NamesField(papcInitialisers, psField))
 		{
 			return mpcDiagnostics->Error(pcDefinition->mpcDeclarator, "The constructor leaves a reference or const member without a value: name it in the member initialisers");
 		}
 	}
-	return true;
+	return MakesUnnamed(pcClass, papcInitialisers, pcDefinition);
 }
 
 

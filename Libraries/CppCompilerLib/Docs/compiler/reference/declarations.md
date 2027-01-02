@@ -362,7 +362,8 @@ instance's member may be worked out from another instance's, through a `constexp
 <!-- tests DclConstexprRelaxed DclConstexprStaticLocalRefused DclConstexprUninitialisedRefused
 DclConstexprVirtualRefused DclConstexprConstructor -->
 
-<!-- tests DclConstexprUnion* DclConstexprAnonymousUnion* -->
+<!-- tests DclConstexprUnion* DclConstexprAnonymousUnion* DclConstexprPartsHaveValues
+DclConstexprMember*NoValueRefused DclConstexprBaseNoValueRefused DclConstexprInstanceNoValueRefused -->
 
 `constexpr` on a function makes it a `constexpr` function, and on a constructor a `constexpr`
 constructor; both are inline ([dcl.constexpr] p2, [above](#inline)).  A call of one with constant
@@ -380,7 +381,15 @@ A `constexpr` function's body may have C++14's statements: local variables, loop
 
 A `constexpr` constructor gives every member and base a value, by a `constexpr` constructor where it
 is a class, and its body has what a `constexpr` function's may ([dcl.constexpr] p4): one that leaves
-a member without a value is refused.  A union's gives one of its members a value, in its list or by
+a member without a value is refused.  So is one that leaves a part of a member
+(`#!case DclConstexprMemberNoValueRefused`, `#!case DclConstexprMemberUnionNoValueRefused`,
+`#!case DclConstexprMemberArrayNoValueRefused`) or of a base
+(`#!case DclConstexprBaseNoValueRefused`) without one ([`CCPPConstants::NeedsInitialiser`]).  `m()` and
+`M()` give every part one, and so do default member initialisers
+(`#!case DclConstexprPartsHaveValues`).  A class template's instance may leave one out, but is then no
+constant: `constexpr U<int> u;` is refused (p6, `#!case DclConstexprInstanceNoValueRefused`).
+
+A union's gives one of its members a value, in its list or by
 the member's own initialiser, and a class's gives one to a member of each of its anonymous unions
 ([`CCPPConstants::CheckUnionMember`], `#!case DclConstexprUnionConstructor`).  One that gives none
 is refused (`#!case DclConstexprUnionNoValueRefused`,
@@ -395,7 +404,8 @@ never give a constant isn't refused, as C++14 requires no diagnostic ([dcl.const
 
 The compiler accepts these, which C++14 refuses ([dcl.constexpr] p1, p3, p4): a function declared
 `constexpr` and later defined without it; an `asm` statement or a local of a type that isn't
-literal in a `constexpr` function; a `constexpr` constructor of a class with a virtual base;
+literal in a `constexpr` function; a `constexpr` constructor of a class with a virtual base, or that
+makes a member or a base by a constructor that isn't `constexpr` (tried);
 `constexpr` on a parameter; and `extern constexpr int m;`, which isn't a definition.
 
 ## cv-qualifiers

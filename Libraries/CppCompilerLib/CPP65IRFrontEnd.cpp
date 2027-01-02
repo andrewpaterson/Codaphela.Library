@@ -103,7 +103,7 @@ void CCPP65IRFrontEnd::Init(CCPPUnit* pcUnit, bool bConstants)
 	maszUnitWeak.Init();
 	maszMissing.Init();
 	maszTested.Init();
-	maszNotImported.Init();
+	mcImportsUse.Init();
 	mauiStringBytes.Init();
 	mauiStringLengths.Init();
 	mmFunctionStrings.Init();
@@ -143,7 +143,7 @@ void CCPP65IRFrontEnd::Kill(void)
 	mmFunctionStrings.Kill();
 	mauiStringLengths.Kill();
 	mauiStringBytes.Kill();
-	maszNotImported.Kill();
+	mcImportsUse.Kill();
 	maszTested.Kill();
 	maszMissing.Kill();
 	maszUnitWeak.Kill();
@@ -1770,13 +1770,14 @@ CArrayChars* CCPP65IRFrontEnd::GetMissingCallees(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The names the inliner looked for in the imports and didn't find
-// (InlineUnit), which the unit's turn checks (CIRImports::Missed).
+// What the inliner took from the imports, and the names it looked for and
+// didn't find (InlineUnit), which the unit's turn checks (CIRImports::
+// Missed).
 //
 //////////////////////////////////////////////////////////////////////////
-CArrayChars* CCPP65IRFrontEnd::GetNotImported(void)
+CIRImportsUse* CCPP65IRFrontEnd::GetImportsUse(void)
 {
-	return &maszNotImported;
+	return &mcImportsUse;
 }
 
 

@@ -20,6 +20,8 @@ us.stackdump
 /Tests/*/*/Post/
 # TestBaseLib's pack file tests make this folder and take it away again
 /Tests/TestBaseLib/TestBaseLib/PackFile/
+# A library's units compiled for the HCP65, kept beside it for every program that has it (hcp65build and the IDE)
+/Libraries/*/Output/
 # The sweep's results and logs (Tests/Sweep.py), and Python's caches of the scripts it imports
 /Tests/Output/
 __pycache__/

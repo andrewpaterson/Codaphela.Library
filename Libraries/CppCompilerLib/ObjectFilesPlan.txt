@@ -1,5 +1,6 @@
-Status: in progress 2027-01-02 — step 1 built; the rest not started
-Next: step 2, keep the small functions between builds
+Status: in progress 2027-01-02 — steps 1 to 4 built, the faster compiler; 5 to 8, less memory, not started
+Next: step 5, linking from files
+Waiting on the user: a go for step 5
 
 Assembly and object files for the compiler
 ==========================================
@@ -11,32 +12,76 @@ HCP65.
 A. Faster compiler, same compiled code
 --------------------------------------
 
-Every program must come out byte for byte as it does today.  A step that can't manage that moves to B.
+Every program must come out byte for byte as it did before.
 
   1. Buffer the writing.  Built 2027-01-02.
      CCPP65Assembly::Write writes its listing through BaseLib's BufferedFile.  hcp65build always writes listings, so
-     every ordinary build gains.  Nothing writes objects or libraries to disk yet, and their Write takes the caller's
-     file: step 3 gives them a BufferedFile.
-  2. Keep the small functions between builds.
-     Save what CIRImports holds, unit by unit, and load it before the next build.  410 of modplay's 846 units are
-     compiled twice, because they call a small function that wasn't ready yet.  Turning inlining between units off
-     halves the compile time, so that is the most this can save.
+     every ordinary build gains.  Nothing wrote objects to disk before step 3.
+  2. Keep the small functions between builds.  Built 2027-01-02.
+     CCPPStoredUnits, in a .functions file beside the program until step 3, which keeps them with the objects.
 
-  3. Reuse unchanged objects.
-     hcp65build keeps each unit's object and compiles only what changed.  This is the largest gain for everyday
-     builds.  It needs step 2: a changed unit must still find the small functions of units that weren't compiled.
+     modplay, 846 units, Release, hcp65build 32 bit, mean of three builds each, 2027-01-02:
+                                            processor time    clock
+       before                                   187.5 s       18.2 s
+       step 1                                   152.8 s       17.4 s
+       step 2, no .functions file yet           152.0 s       17.2 s
+       step 2, every build after it              93.8 s       10.9 s
+     After an edit to one library source 99 to 115 s of processor time; after one to a header every unit includes, as
+     much as with no file.  drgview's and the kernal's next builds fell alike (one build each: 374 s to 179 s, 66 s to
+     29 s, from before both steps).
+
+  3. Reuse unchanged objects.  Built 2027-01-02.
+     CCPPStoredUnits keeps each unit's object in a <program>.objects folder beside the program, with what the unit took
+     from other units and gave them.  A unit is compiled only if its source, headers, options or compiler changed, or
+     if it would take something else now.  Design/ir.md, "Between builds", says how it works.  A build with an error
+     keeps nothing new.
+
+     modplay, 893 units compiled, Release, hcp65build 32 bit, 2027-01-02:
+                                            processor time    clock
+       step 2's compiler, everything            148.1 s       17.2 s    mean of three
+       step 3, everything                       147.5 s       17.4 s    mean of three
+       step 3, nothing changed                    7.8 s        2.6 s    mean of three
+       one large function changed                 8.8 s        3.3 s    one build; 892 units unchanged
+       two library sources changed               63.0 s       11.6 s    one build; 640 units unchanged
+       Define.h, in every unit, changed         109 s         13.4 s    one build; 470 units unchanged
+     Nothing changed, one build each, everything first: drgview 33.5 s to 6.7 s, the kernal 7.2 s to 1.2 s, TESTBASE
+     20.3 s to 8.5 s.  modplay's folder is 43 MB.
+     modplay, drgview, the kernal and TESTBASE came out the same as from step 2's compiler, listings too, built whole
+     and after an edit.
+
+     It also mended the inliner: looking for a call only small enough to inline in a loop, it asked the wrong module
+     whether another unit's function throws.
+
+  4. Prebuilt libraries.  Built 2027-01-02.
+     CCPPLibraryUnits keeps a library's units in a folder beside the library, for every program that has it, as step 3
+     keeps a program's: BaseLib/Output/HCP65C816/Release/BaseLib.hcp65build.objects.  Any program's build fills it.
+     Design/ir.md, "Between programs", says how it works.
+
+     It was planned as one library file each, with no library code inlining a function of the program's, which would
+     have changed the compiled code.  Units kept one by one, each checked as step 3 checks it, need neither: the code
+     is the same as before.
+
+     First build of a program, after Shell's had filled the folders, Release, hcp65build 32 bit, mean of three,
+     2027-01-02 (other work was running, so both clocks are slow):
+                                            processor time    clock
+       Sprites, before                           49.2 s        7.8 s
+       Sprites, step 4                            3.4 s        1.6 s    428 of 452 units not compiled
+       the kernal, before                        53.4 s        9.0 s
+       the kernal, step 4                         7.4 s        2.4 s    428 of 472
+       modplay, everything compiled, before     166.2 s       23.0 s
+       modplay, everything compiled, step 4     168.6 s       22.7 s
+     TESTSTD's first build, after seven others: 23.7 s to 15.9 s, 592 of 696 (one build each).
+     The folders of all the libraries: 132 MB for Shell, the kernal and modplay.
+     Eight programs, and four of them after edits to BaseLib, came out the same as from step 3's compiler, listings
+     too; so did four built at once.
+
+     What it doesn't share: units compiled with other options or defines.  modplay takes nothing of Shell's, which has
+     other options, and drgview nothing of modplay's, as of the two only drgview has __HCP65_THREADS__.  403 of
+     drgview's 1124 units don't depend on that define and could be taken from modplay's, by looking in every set of the
+     library's.
 
 
-B. Faster compiler, compiled code may change slightly
------------------------------------------------------
-
-  4. Prebuilt libraries.
-     Build BaseLib and the others once per set of options, each as one library file with its small functions.  A new
-     program then compiles only its own sources: 2 of modplay's 846 units.  Library code could no longer inline a
-     function of the program's.
-
-
-C. Less memory, for the HCP65; no faster on the PC
+B. Less memory, for the HCP65; no faster on the PC
 --------------------------------------------------
 
   5. Link from files.  Read names and relocations first, load only the objects used, and copy code bytes at the end
@@ -50,9 +95,7 @@ C. Less memory, for the HCP65; no faster on the PC
 Checks
 ------
 
-  - Every step but 4: the same bytes, on modplay, drgview and the 65 suites.
-  - Step 4: cycles and sizes with CompilerMeasure.py.  Losing all inlining between units cost TestBaseLib65 13.9% more
-    cycles; the aim is under 1%.
+  - Every step: the same bytes, on modplay, drgview and the 65 suites.
   - Steps 1 to 4: compile time before and after.
 
 

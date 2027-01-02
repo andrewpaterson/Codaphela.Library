@@ -167,7 +167,7 @@ the rest are deduced ([temp.arg.explicit] p9, `#!case TempPackPatternExplicit`).
 
 ## Forwarding references
 
-<!-- tests ForwardingDeduction ForwardingCopies PerfectForwarding ForwardingPack
+<!-- tests TempRvalueParameter* ForwardingDeduction ForwardingCopies PerfectForwarding ForwardingPack
 TestCPP65ForwardingReferences -->
 
 A parameter `T&&`, with `T` the function template's parameter and no `const`, is a forwarding
@@ -178,6 +178,14 @@ to an lvalue one (`#!case ForwardingCopies`).  `Forward<T>(t)`, a cast to `T&&`,
 on as it was given, an lvalue, a `const` lvalue or an rvalue each reaching its own overload
 (`#!case PerfectForwarding`), and a pack of them, `P(Forward<A>(a)...)`, passes each argument on as
 its own (`#!case ForwardingPack`).
+
+`B<T>&&` and `T*&&` are no forwarding references: they take a temporary and not a named object
+([dcl.init.ref] p5, [`CCPP65TypeChecker::ParameterArguments`]), which goes to an overload taking
+`const B<T>&` if there is one (`#!case TempRvalueParameter`).  Else the call is refused
+(`#!case TempRvalueParameterNamedRefused`, `#!case TempRvalueParameterPointerRefused`), a member
+function's and a constructor's too (`#!case TempRvalueParameterMemberRefused`,
+`#!case TempRvalueParameterConstructorRefused`).  So `F(b)` is refused where `b` is such a parameter
+itself (`#!case TempRvalueParameterPassedOnRefused`).
 
 `#!case TestCPP65ForwardingReferences` passes every kind of argument through `Args&&... args`, as
 a class's `Init` called by a function template would be, and checks each gives what C++ gives:

@@ -92,6 +92,10 @@ public:
 	bool					CheckDefaultedOrDeleted(CCPPFunction* pcFunction, CCPPSyntaxFunctionDefinition* pcDefinition);
 	bool					CheckDefaultedAssignment(CCPPClass* pcClass, CCPPSyntaxFunctionDefinition* pcDefinition);
 	bool					CheckMemberInitialisers(CCPPFunction* pcFunction);
+	bool					InitialisesArray(CCPPSyntax* pcInitialiser);
+	bool					MakesUnnamed(CCPPClass* pcClass, CArraySyntax* papcInitialisers, CCPPSyntaxFunctionDefinition* pcDefinition);
+	bool					NamesField(CArraySyntax* papcInitialisers, SCPPField* psField);
+	bool					NamesBase(CArraySyntax* papcInitialisers, CCPPClass* pcBase);
 	bool					IsDefaultedDeleted(CCPPFunction* pcFunction, CCPPSyntax* pcNode);
 	bool					CheckPartsDestroyed(CCPPFunction* pcFunction);
 	bool					Delegates(CCPPFunction* pcFunction);

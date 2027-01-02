@@ -1558,7 +1558,70 @@ bool CCPPBinder::ReachesAllocation(CCPPSyntaxNewExpression* pcNew, CCPPClass* pc
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::ReachesDeallocation(CCPPSyntaxDeleteExpression* pcDelete, CCPPClass* pcClass)
 {
-	return pcDelete->mbGlobal || mcAccess.CheckFunction(FindDeallocation(pcClass, pcDelete->mbArray), pcClass, pcDelete);
+	CCPPFunction*	pcDeallocation;
+
+	if (pcDelete->mbGlobal)
+	{
+		return true;
+	}
+	pcDeallocation = FindDeallocation(pcClass, pcDelete->mbArray);
+	if (pcDeallocation && pcDeallocation->mbDeleted)
+	{
+		//[dcl.fct.def.delete] 2
+		return mpcDiagnostics->ReportOnce(pcDelete, "The class's operator delete is deleted: delete can't free an object of it");
+	}
+	if (IsDeallocationAmbiguous(pcClass, pcDeallocation))
+	{
+		return mpcDiagnostics->ReportOnce(pcDelete, "The operator delete is ambiguous: two of the class's bases each have one");
+	}
+	return mcAccess.CheckFunction(pcDeallocation, pcClass, pcDelete);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a class's virtual destructor may use the operator delete an object
+// of it is freed by, as it must wherever it is defined, though nothing
+// deletes one: it isn't deleted or two bases', and the class reaches it.
+// [class.dtor] 5, 12
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::DestructorFrees(CCPPClass* pcClass)
+{
+	CCPPFunction*	pcDeallocation;
+
+	pcDeallocation = FindDeallocation(pcClass, false);
+	if (!pcDeallocation)
+	{
+		return true;
+	}
+	return !pcDeallocation->mbDeleted && !IsDeallocationAmbiguous(pcClass, pcDeallocation) && mcAccess.ClassReaches(pcDeallocation->mpcDeclarator, pcDeallocation->mpcClass, pcClass, pcDeallocation->mpcClass != pcClass);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether another base of the class than that of pcFound, its operator
+// delete (FindDeallocation), declares one of the kind that pcFound's class
+// doesn't hide.  [class.member.lookup] 8
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::IsDeallocationAmbiguous(CCPPClass* pcClass, CCPPFunction* pcFound)
+{
+	CCPPFunction*	pcFunction;
+
+	if (!pcFound || !pcFound->mpcClass || (pcFound->mpcClass == pcClass))
+	{
+		return false;
+	}
+	for (pcFunction = mpcUnit->FirstFunctionOfName(pcFound->mlliName); pcFunction; pcFunction = pcFunction->mpcNextOfName)
+	{
+		if (pcFunction->mpcClass && IsUsualDeallocation(pcFunction) && mpcUnit->GetClasses()->IsDerived(pcClass, pcFunction->mpcClass, NULL) && !mpcUnit->GetClasses()->IsDerived(pcFound->mpcClass, pcFunction->mpcClass, NULL))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 
@@ -2832,7 +2895,7 @@ bool CCPPBinder::CopiesPartsTrivially(CCPPClass* pcClass, bool bAssignment, bool
 	bConst = !bMove && CopiesFromConst(pcClass, bAssignment);
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		psType = pcClass->macBases.Get(i)->pcClass->mpsType;
+		psType = pcClass->BaseType(i);
 		psSource = mpcTypes->Qualified(psType, bConst, false);
 		if ((bAssignment ? PartAssigner(psSource, psType, bMove) : PartCopier(psSource, bMove)) || !CopiesPartsTrivially(psType->pcClass, bAssignment, bMove))
 		{
@@ -2902,9 +2965,6 @@ CCPPFunction* CCPPBinder::PartCopier(SCPP65Type* psSource, bool bMove)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::CopiesAsBytes(CCPPClass* pcClass, bool bMove)
 {
-	SCPP65Type*	psType;
-	size		i;
-
 	if (!pcClass->IsTriviallyCopyable() || (bMove && MovingInstance(pcClass, false)))
 	{
 		return false;
@@ -2913,9 +2973,25 @@ bool CCPPBinder::CopiesAsBytes(CCPPClass* pcClass, bool bMove)
 	{
 		return true;
 	}
+	return MovesPartsAsBytes(pcClass, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether each base and field of the class, which the compiler's own
+// constructor moves (its operator= does, bAssignment), is moved as its
+// bytes (MovesPartAsBytes).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::MovesPartsAsBytes(CCPPClass* pcClass, bool bAssignment)
+{
+	SCPP65Type*	psType;
+	size		i;
+
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		if (!CopiesAsBytes(pcClass->macBases.Get(i)->pcClass, true))
+		if (!MovesPartAsBytes(pcClass->BaseType(i), bAssignment))
 		{
 			return false;
 		}
@@ -2923,12 +2999,29 @@ bool CCPPBinder::CopiesAsBytes(CCPPClass* pcClass, bool bMove)
 	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
 	{
 		psType = pcClass->InnermostFieldType(i);
-		if (psType->IsClass() && (psType->bConst ? (MovingInstance(psType->pcClass, true) != NULL) : !CopiesAsBytes(psType->pcClass, true)))
+		if (psType->IsClass() && !MovesPartAsBytes(psType, bAssignment))
 		{
 			return false;
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a part psPart of a class, a base or a field that is an object, is
+// moved (assigned so, bAssignment) as its bytes: by no template's instance,
+// and a const one, which is copied, by none that takes it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::MovesPartAsBytes(SCPP65Type* psPart, bool bAssignment)
+{
+	if (bAssignment)
+	{
+		return !MovingAssignment(psPart->pcClass) && AssignsAsBytes(psPart->pcClass, true);
+	}
+	return psPart->bConst ? !MovingInstance(psPart->pcClass, true) : CopiesAsBytes(psPart->pcClass, true);
 }
 
 
@@ -2998,10 +3091,6 @@ CCPPFunction* CCPPBinder::PartAssigner(SCPP65Type* psSource, SCPP65Type* psObjec
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::AssignsAsBytes(CCPPClass* pcClass, bool bMove)
 {
-	CCPPClass*	pcPart;
-	SCPP65Type*	psType;
-	size		i;
-
 	if (!pcClass->IsTriviallyAssignable() || pcClass->HasVtable())
 	{
 		return false;
@@ -3010,23 +3099,7 @@ bool CCPPBinder::AssignsAsBytes(CCPPClass* pcClass, bool bMove)
 	{
 		return true;
 	}
-	for (i = 0; i < pcClass->macBases.NumElements(); i++)
-	{
-		pcPart = pcClass->macBases.Get(i)->pcClass;
-		if (MovingAssignment(pcPart) || !AssignsAsBytes(pcPart, true))
-		{
-			return false;
-		}
-	}
-	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
-	{
-		psType = pcClass->InnermostFieldType(i);
-		if (psType->IsClass() && (MovingAssignment(psType->pcClass) || !AssignsAsBytes(psType->pcClass, true)))
-		{
-			return false;
-		}
-	}
-	return true;
+	return MovesPartsAsBytes(pcClass, true);
 }
 
 
@@ -3105,7 +3178,7 @@ bool CCPPBinder::CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue)
 	pcTypes = mpcUnit->GetTypes();
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		psType = pcClass->macBases.Get(i)->pcClass->mpsType;
+		psType = pcClass->BaseType(i);
 		if (!CopiesPart(pcTypes->Qualified(psType, bConst, false), psType, pcClass, true, bAssignment, bRvalue))
 		{
 			return false;
@@ -3594,7 +3667,8 @@ bool CCPPBinder::CopyInitialises(CCPPClass* pcClass, CCPPSyntax* pcInitialiser, 
 //
 // Whether the class's destructor is deleted: the one it declares is, or
 // the one the compiler writes can't destroy a part of an object of it
-// (DestroysParts), which the class remembers.  [class.dtor] 5
+// (DestroysParts) or, a virtual one, free one (DestructorFrees), which the
+// class remembers.  [class.dtor] 5
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::IsDestructorDeleted(CCPPClass* pcClass)
@@ -3605,7 +3679,7 @@ bool CCPPBinder::IsDestructorDeleted(CCPPClass* pcClass)
 	}
 	if (!pcClass->mbDestroysPartsKnown)
 	{
-		pcClass->mbDestroysParts = DestroysParts(pcClass, true);
+		pcClass->mbDestroysParts = DestroysParts(pcClass, true) && (!(pcClass->mpcDestructor->mbVirtual || pcClass->FindOverridden(pcClass->mpcDestructor)) || DestructorFrees(pcClass));
 		pcClass->mbDestroysPartsKnown = true;
 	}
 	return !pcClass->mbDestroysParts;

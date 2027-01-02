@@ -118,6 +118,7 @@
     <ClCompile Include="IRSSAUpdater.cpp" />
     <ClCompile Include="IRFunction.cpp" />
     <ClCompile Include="IRImports.cpp" />
+    <ClCompile Include="IRImportsTurn.cpp" />
     <ClCompile Include="IRInliner.cpp" />
     <ClCompile Include="IRInterpreter.cpp" />
     <ClCompile Include="IRInterprocedural.cpp" />
@@ -147,6 +148,9 @@
     <ClCompile Include="CPPBuild.cpp" />
     <ClCompile Include="CPPProofDump.cpp" />
     <ClCompile Include="CPPProgramLinker.cpp" />
+    <ClCompile Include="CPPStoredUnits.cpp" />
+    <ClCompile Include="CPPLibraryUnits.cpp" />
+    <ClCompile Include="CPPUnitFiles.cpp" />
     <ClCompile Include="CPPUnitSchedule.cpp" />
     <ClCompile Include="CPPUnitCompiler.cpp" />
     <ClCompile Include="CPP65DebugWriter.cpp" />
@@ -310,6 +314,7 @@
     <ClCompile Include="DefineMap.cpp" />
     <ClCompile Include="DirectiveMap.cpp" />
     <ClCompile Include="NameSet.cpp" />
+    <ClCompile Include="NameValues.cpp" />
     <ClCompile Include="PPHeaderCache.cpp" />
     <ClCompile Include="CPPPreprocessor.cpp" />
     <ClCompile Include="PreprocessorHeaderCache.cpp" />
@@ -407,6 +412,7 @@
     <ClInclude Include="IRSSAUpdater.h" />
     <ClInclude Include="IRFunction.h" />
     <ClInclude Include="IRImports.h" />
+    <ClInclude Include="IRImportsTurn.h" />
     <ClInclude Include="IRInliner.h" />
     <ClInclude Include="IRInterpreter.h" />
     <ClInclude Include="IRInterprocedural.h" />
@@ -437,6 +443,9 @@
     <ClInclude Include="CPPBuild.h" />
     <ClInclude Include="CPPProofDump.h" />
     <ClInclude Include="CPPProgramLinker.h" />
+    <ClInclude Include="CPPStoredUnits.h" />
+    <ClInclude Include="CPPLibraryUnits.h" />
+    <ClInclude Include="CPPUnitFiles.h" />
     <ClInclude Include="CPPUnitSchedule.h" />
     <ClInclude Include="CPPUnitCompiler.h" />
     <ClInclude Include="CPP65DebugWriter.h" />
@@ -609,6 +618,7 @@
     <ClInclude Include="DefineMap.h" />
     <ClInclude Include="NameMap.h" />
     <ClInclude Include="NameSet.h" />
+    <ClInclude Include="NameValues.h" />
     <ClInclude Include="PPHeaderCache.h" />
     <ClInclude Include="CPPPreprocessor.h" />
     <ClInclude Include="PPComment.h" />

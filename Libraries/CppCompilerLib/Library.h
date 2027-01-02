@@ -52,6 +52,7 @@ public:
 	CTranslationUnit*	GetFirstTranslationUnit(SCFileIter* psIter);
 	CTranslationUnit*	GetNextTranslationUnit(SCFileIter* psIter);
 	const char*			GetBaseDir(void) const;
+	const char*			GetName(void) const;
 	bool				IsNamed(char* szName);
 	CHeaderFiles*		GetHeaderFiles(void);
 };

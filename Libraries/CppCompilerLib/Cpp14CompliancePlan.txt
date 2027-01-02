@@ -1,5 +1,5 @@
-Status: in progress 2026-12-27 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B183, B185 to B188, B190, B191, B194, B198, B201, B203, C1-C3, D1 (freestanding headers) and E done; B184, B189, B192, B193, B195 to B197, B199, B200 and B202, planned; B204 to B216 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B184, B189, B192, B193, B195 to B197, B199, B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
+Status: in progress 2027-01-02 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B203, C1-C3, D1 (freestanding headers) and E done; B204 to B217 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: my word on B204 to B217
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -2915,12 +2915,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       the compiler's and each part's is (CopiesPartsTrivially, which __is_trivially_assignable asks too).  So a move
       declared = default is trivial beside a copy constructor the program writes, and an object of a derived class
       makes its base trivially.  Two cases in Clause12b.txt.  Found: B206.
-  184. Planned (found 2026-12-27 building B163, and older than it): wrong code accepted.  An array member
+  184. Built 2027-01-02 (found 2026-12-27 building B163, and older than it): wrong code accepted.  An array member
       given values in parentheses, struct N { X t[2]; N() : t(3, 5) { } };: the elements are made from them, of
       objects; of numbers the checker takes it and the compiler says "A number or a pointer is initialised by one
       value" ([dcl.init] 17).  t() is right, and t("abc") of characters.
         a. It is refused where the member is initialised, as a local's int t[2](3, 5) is.
         b. As B66's c, and the solutions' run.
+      Built: CCPPFunctionDeclarer::CheckMemberInitialisers refuses it, an instance's too (InitialisesArray).  Four
+      cases in Clause12b.txt.
   185. Built 2026-12-27 (found 2026-12-27 building B165, and older than it): valid code refused.  decltype(&k<int>) of
       a class's static member template, where no type says which function is wanted, "The address of a function
       template needs its template arguments in the compiler yet"; int (*p)(int) = &k<int>; is right, and so is
@@ -2966,12 +2968,15 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       declares a member template, too.  The values, C<T>'s X and a derived class's, were right already on the compiler
       before B163:  only the function was wrong, and not only in a class template.  Three cases in Clause10.txt.
       Found: B207, B208 and B209.
-  189. Planned (found 2026-12-27 building B178, and older than it): wrong code accepted.  A class's member
+  189. Built 2027-01-02 (found 2026-12-27 building B178, and older than it): wrong code accepted.  A class's member
       that has the name of a type it declares, or that its using-declaration names: struct C { typedef int type; int
       type; };, using S::type; typedef char type; ([class.mem] 1, [namespace.udecl] 10).
         a. A field is asked for a type of the name as a variable is (CCPPParser::CheckRedeclaration), and a
            using-declaration's name counts.
         b. As B66's c, and the solutions' run below.
+      Built: CCPPParser::CheckRedeclaration asks a field for a type of the name, a second typedef or alias for the
+      class's first, and both for a name that a using-declaration of the class names.  A class or an enumeration of
+      the name is hidden, as it was.  Eight cases in Clause09.txt.
   190. Built 2026-12-27 (found 2026-12-27 building B178, and older than it): valid code refused.  using typename
       B<T>::B; inherits no constructors, as using B<T>::B; does: g++ inherits them ([class.qual] 2).
         a. typename is passed over where the name is the base's own.
@@ -2990,17 +2995,26 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       DeduceFromMatch gives what the form shows of values and of packs of values and templates too (DeduceWholePack),
       and a type nothing is deduced from, Q<P<T, typename Id<U>::type> >, no longer undoes the rest.  Four cases in
       Clause14.txt.  Found: B216.
-  192. Planned (found 2026-12-27 building B179, and older than it): wrong code accepted.  A function
+  192. Built 2027-01-02 (found 2026-12-27 building B179, and older than it): wrong code accepted.  A function
       template's parameter B<T>&& given a named object, F(b) ([dcl.init.ref] 5).  B<int>&& of a function that is no
       template is refused.
         a. The instance's parameter is asked as a function's is.
         b. As B66's c, and the solutions' run below.
-  193. Planned (found 2026-12-27 building B166, and older than it): wrong code accepted.  A constexpr
-      constructor that leaves a member that is an object without a value: struct M { int v; }; struct S { M m; constexpr
-      S() { } };, and one that is a union with a name ([dcl.constexpr] 4).  And constexpr U<int> u; of a class
-      template's instance whose constructor leaves its T i without one is taken, unless the value is read.
+      Built: CCPP65TypeChecker::ParameterArguments asks BindsCategory of a && parameter as it asks it of a & one.  Six
+      cases in Clause14c.txt.
+  193. Built 2027-01-02 (found 2026-12-27 building B166, and older than it): wrong code accepted.  A constexpr
+      constructor that leaves a member that is an object without a value: struct M { int v; }; struct S { M m;
+      constexpr S() { } };, and one that is a union with a name ([dcl.constexpr] 4).  And constexpr U<int> u; of a
+      class template's instance whose constructor leaves its T i without one is taken, unless the value is read.
         a. A member of a class that needs a value is asked for as a number is (CCPPConstants::NeedsInitialiser).
         b. As B66's c, and the solutions' run below.
+      Built: CCPPConstants::NeedsInitialiser asks a member's class for a part that its making leaves without a value
+      (LeavesValueless), CheckConstructor asks the bases as well, and CheckObject refuses a constexpr variable whose
+      constructor left one (HasEveryValue).  The check found two wrong results, mended with it as it would have
+      refused them: S() : M() { } left the members of an M with no constructor as the memory was, and M() and M{} did
+      so wherever M() = default is declared in the class ([dcl.init] 8).  CCPPClass::IsZeroedFirst is asked where each
+      is made, and CCPP65IRFrontEnd::ConstructBase zeroes a base.  Six cases in Clause07b.txt and two in
+      Clause12b.txt.  Found: B217.
   194. Built 2026-12-27 (found 2026-12-27 building B169, and older than it): a wrong result.  A class with a volatile
       member that is an object, whose class declares a copy constructor (an operator=) for a const object and another
       for a volatile one, is copied by the first: struct M { volatile V s; }; M n(m); calls V(const V&) and not
@@ -3013,23 +3027,34 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       copied by the second as a member, whichever is written first, by the first where the member is mutable or the
       class's own copy takes no const object, and noexcept asks the one that is called.  FindCopier ranks a V(volatile
       V&&) too, which moves a volatile member.  Four cases in Clause12b.txt.  Found: B204 and B205.
-  195. Planned (found 2026-12-27 building B168, and older than it): wrong code accepted.  An object that is
-      made and destroyed without a name, of a class whose destructor is private or deleted: X();, const X& r = X();, an
-      argument passed by value and what a function returns ([class.dtor] 11, [class.temporary] 4).
+  195. Built 2027-01-02 (found 2026-12-27 building B168, and older than it): wrong code accepted.  An object that is
+      made and destroyed without a name, of a class whose destructor is private or deleted: X();, const X& r = X();,
+      an argument passed by value and what a function returns ([class.dtor] 11, [class.temporary] 4).
         a. The checker asks CCPPBinder::ReachesDestructor where a temporary, an argument or a result is made.
         b. As B66's c, and the solutions' run below.
-  196. Planned (found 2026-12-27 building B168, and older than it): wrong code accepted.  A deleted function
-      that overrides one that isn't, and one that isn't that overrides a deleted one: struct B { virtual ~B(); }; struct
-      D : B { ~D() = delete; };, a destructor the compiler writes and deletes too ([class.virtual] 16).
+      Built: CCPPBinder::ReachesDestructor is asked where CCPP65TypeChecker makes a temporary (TemporaryObject, and a
+      reference's in InitialiseReference), of a call's result but decltype's operand, of a parameter of a class
+      (ParameterArguments), and of what return makes in place (ElidedCopy, CCPPCheck::CheckReturn).  Seven cases in
+      Clause12a.txt.
+  196. Built 2027-01-02 (found 2026-12-27 building B168, and older than it): wrong code accepted.  A deleted function
+      that overrides one that isn't, and one that isn't that overrides a deleted one: struct B { virtual ~B(); };
+      struct D : B { ~D() = delete; };, a destructor the compiler writes and deletes too ([class.virtual] 16).
         a. CCPPClasses::CheckOverrides compares the two.
         b. As B66's c, and the solutions' run below.
-  197. Planned (found 2026-12-27 building B174, and older than it): wrong code accepted.  A class's operator
-      delete that is deleted, used by delete, and one that a virtual destructor can't use: struct S { static void operator
-      delete(void*) = delete; }; delete p;, and class S { static void operator delete(void*); public: virtual ~S(); };
-      struct D : S { }; ([dcl.fct.def.delete] 2, [class.dtor] 12).  G++ takes a new of a class whose operator delete is
-      deleted.
+      Built: CCPPClasses::CheckOverrides compares the two (IsDeleted), the destructor the compiler writes too, which
+      CCPPBinder::IsDestructorDeleted answers for.  It is kept and said when the unit ends, as a covariant result's
+      error is, as a class is often laid out quietly.  Six cases in Clause10.txt.
+  197. Built 2027-01-02 (found 2026-12-27 building B174, and older than it): wrong code accepted.  A class's operator
+      delete that is deleted, used by delete, and one that a virtual destructor can't use: struct S { static void
+      operator delete(void*) = delete; }; delete p;, and class S { static void operator delete(void*); public: virtual
+      ~S(); }; struct D : S { }; ([dcl.fct.def.delete] 2, [class.dtor] 12).  G++ takes a new of a class whose operator
+      delete is deleted.
         a. CCPPBinder::ReachesDeallocation refuses a deleted one, and it is asked where a virtual destructor is defined.
         b. As B66's c, and the solutions' run below.
+      Built: CCPPBinder::ReachesDeallocation refuses a deleted one and one that is ambiguous
+      (IsDeallocationAmbiguous).  It is asked of a virtual destructor where it is defined: of the program's own by
+      CheckPartsDestroyed, and of the compiler's by IsDestructorDeleted, which has such a destructor deleted
+      ([class.dtor] 5).  new of such a class is taken, as g++ takes it.  Seven cases in Clause12b.txt.
   198. Built 2026-12-27 (found 2026-12-27 building B175, and older than it): valid code refused.  A static data member
       whose class's constructor is private or protected, defined outside the class: class X { X(); static X s; }; X
       X::s; ([class.access] 6, [class.static.data] 2).  A static local of the class's own function is taken.
@@ -3039,16 +3064,21 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       gives it for a use that nothing in the program writes, so such a use is in a member of the class, a friend or
       neither, as the definition is, and an error has a place.  A base's protected constructor makes no object of the
       base there (IsThroughDerived).  Three cases in Clause11.txt.  Found: B210 and B211.
-  199. Planned (found 2026-12-27 building B175, and older than it): wrong code accepted.  A function that
-      returns an object by the copy constructor the compiler writes, declared = default and private or protected where the
-      function is: the checker refuses it and a build doesn't ([class.copy] 32, [class.access] 4).
+  199. Built 2027-01-02 (found 2026-12-27 building B175, and older than it): wrong code accepted.  A function that
+      returns an object by the copy constructor the compiler writes, declared = default and private or protected where
+      the function is: the checker refuses it and a build doesn't ([class.copy] 32, [class.access] 4).
         a. The IR front end asks CCPPBinder::ReachesCopier where a return copies.
         b. As B66's c, and the solutions' run below.
-  200. Planned (found 2026-12-27 building B175, and older than it): wrong code accepted.  A constructor that
-      nothing calls and that gives nothing to a member or a base that can't be made so: struct X { X(int); }; struct Y { X
-      x; Y() { } }; and one whose constructor is private ([class.base.init] 8).  One that is called is refused.
+      Built: CCPPCheck::CheckReturn asks the construction of a build too, aloud, where the class has a constructor of
+      its own declared = default (CCPPBinder::DefaultedCopier).  Five cases in Clause11.txt.
+  200. Built 2027-01-02 (found 2026-12-27 building B175, and older than it): wrong code accepted.  A constructor that
+      nothing calls and that gives nothing to a member or a base that can't be made so: struct X { X(int); }; struct Y
+      { X x; Y() { } }; and one whose constructor is private ([class.base.init] 8).  One that is called is refused.
         a. CCPPFunctionDeclarer::CheckMemberInitialisers asks CCPPBinder::MakesPart of each part that isn't named.
         b. As B66's c, and the solutions' run below.
+      Built: CCPPFunctionDeclarer::CheckMemberInitialisers asks CCPPBinder::MakesPart of each base, virtual base and
+      member that the initialisers don't name (MakesUnnamed, NamesBase, NamesField), of an instance's when it is made.
+      Seven cases in Clause12u.txt.
   201. Built 2026-12-27 (found 2026-12-27 building B177, and older than it): valid code refused.  A member of a class
       template whose type is named through the class itself: template<class T> struct C { struct In { int v; }; C::In
       k; };, and C<T>::In k;, an enum's C::E k;, typename C::type k; of a base D<T>'s, and the same in a partial
@@ -3062,13 +3092,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       CCPPNames::KnownMember gives one of a class being laid out only where it is declared by then
       (CCPPClass::IsDeclaredSoFar, by the member or the base being laid out), so a type written after its use is
       refused as it was, by a base or a member of another class too.  Four cases in Clause09t.txt.  It mended B203.
-  202. Planned (found 2026-12-27 building B177, and older than it): wrong code accepted.  A friend that names
+  202. Built 2027-01-02 (found 2026-12-27 building B177, and older than it): wrong code accepted.  A friend that names
       no type: struct C { friend X; }; with no X, and in a class template friend T::X;, which needs typename or struct
-      ([class.friend] 3).  A bit-field with no name whose type is unknown, T::type : 3;, is refused only when an instance
-      is made.
+      ([class.friend] 3).  A bit-field with no name whose type is unknown, T::type : 3;, is refused only when an
+      instance is made.
         a. The parser refuses a friend with no parentheses whose name is no type, and a bit-field with no type.
         b. As B66's c, and the solutions' run below.
-
+      Built: CCPPParser::ParseSimpleDeclaration refuses a friend whose name is no type and a bit-field with no type,
+      and IsDeclaringSpecifiers takes friend int;.  Four cases in Clause11.txt and three in Clause09.txt.
   203. Built 2026-12-27 (found 2026-12-27 building B177, and older than it): valid code refused.  A member of a
       partial specialisation defined outside it, whose parameter's type is named through it, where the class template
       has a type of the name too: template<class U> int C<U*>::F(C<U*>::In i) { return i.v; }, and with typename, is
@@ -3146,6 +3177,13 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       std::initializer_list<T>, or a list object for any of them, does.
         a. CCPPDeduction::DeduceFromList deduces from each element's type as from an argument of the list's own.
         b. As B66's c.
+  217. For the user's word (found 2027-01-02 building B193, and older than it): wrong code accepted.  A constexpr
+      constructor that makes a member or a base by a constructor that isn't constexpr: struct M { int v; M() : v(0) { }
+      }; struct S { M m; constexpr S() { } };, and with m(), m(3) and a base too ([dcl.constexpr] 4).  A constexpr
+      variable made by it is refused.
+        a. CCPPConstants::CheckConstructor asks the constructor chosen for each part whether it is constexpr, in a class
+           that isn't a template's instance.
+        b. As B66's c, and the solutions' run below.
   How B163 to B180 and B182 are to be built, planned 2026-12-27 (a plan, not a go-ahead to build).  Tried first with
   100 small programs on the compiler and on g++: all 19 faults are there, and several are wider than their entries
   say.  In this order, with what each takes in beyond its entry:

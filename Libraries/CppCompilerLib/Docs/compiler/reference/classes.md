@@ -114,6 +114,7 @@ agree there, unless a `#pragma pack` or an `alignas` on a member differs between
 ## Members
 
 <!-- tests ClassMemberDeclaredTwiceRefused ClassMemberFunctionDeclaredTwiceRefused
+ClassFieldHidesClass ClassFieldNamedAs* ClassTypedefNamedAs* ClassFunctionNamedAsTypedefRefused
 ClassMemberNamedAsClassRefused ClassMemberRulesKept ClassMemberAddressOrder
 TestCPP65GeneratorClasses TestCPPMemberOrderAcrossAccess -->
 
@@ -129,6 +130,16 @@ A member is declared once in its class: a second `int a;` is refused
 with the same parameters (`#!case ClassMemberFunctionDeclaredTwiceRefused`).  A nested class may be
 declared in the class and defined later.  Member functions of one name with different parameters
 or qualifiers are overloads ([Overloading](overloading.md)).
+
+A typedef's name is no other member's in the class, before it or after it, in a class template too
+([`CCPPParser::CheckRedeclaration`]): `typedef int type; int type;` is refused
+(`#!case ClassFieldNamedAsTypedefRefused`, `#!case ClassTypedefNamedAsFieldRefused`,
+`#!case ClassFieldNamedAsTypedefTemplateRefused`), and so is `void type();`
+(`#!case ClassFunctionNamedAsTypedefRefused`).  A name that the class's `using` declaration names is
+the class's own in this ([namespace.udecl] p10, `#!case ClassTypedefNamedAsUsingRefused`,
+`#!case ClassFieldNamedAsUsingTypeRefused`, `#!case ClassFieldNamedAsUsingFieldRefused`).  A nested class
+or enumeration is hidden by a member of its name, and is still named with its key, `struct C::stat`; a
+base's type is hidden as any member of a base is (`#!case ClassFieldHidesClass`).
 
 A member can't be declared `extern` or `register` ([class.mem] p5); the compiler takes both, the
 member being an ordinary data member.  `mutable` is on [Declarations](declarations.md).
@@ -718,7 +729,7 @@ class's, as g++ and the Microsoft compiler do ([Supported C++](../language.md#wh
 
 ## Bit-fields
 
-<!-- tests ClassBitFields BitFields ClassBitFieldBoolAndEnum ClassBitFieldAddressRefused
+<!-- tests ClassBitFieldUnnamedType ClassBitFieldNoType* ClassBitFields BitFields ClassBitFieldBoolAndEnum ClassBitFieldAddressRefused
 ClassBitFieldReferenceRefused ClassBitFieldConstReference ClassBitFieldStaticRefused
 ClassBitFieldNegativeRefused ClassBitFieldZeroNamedRefused -->
 
@@ -739,7 +750,10 @@ every value of the enumeration when it is wide enough for them ([class.bit] p4,
 `int` holds every value of its width ([Standard Conversions](conversions.md#integral-promotions)).
 
 A bit-field without a name takes its bits and is no member: it can't be initialised or named
-([class.bit] p2).  One of width 0 ends the allocation unit, so the next bit-field starts a new one;
+([class.bit] p2).  It has a type all the same, `typename T::type : 3;` in a class template
+(`#!case ClassBitFieldUnnamedType`): one whose name is no type is refused
+(`#!case ClassBitFieldNoTypeRefused`, `#!case ClassBitFieldNoTypeDependentRefused`).  One of width 0
+ends the allocation unit, so the next bit-field starts a new one;
 only a bit-field without a name may have width 0 (`#!case ClassBitFieldZeroNamedRefused`).  How
 the bits are placed in a class, and in which unit, is left to the implementation ([class.bit] p1):
 the compiler places them as MSVC does, on [Data Layout](data.md#bit-fields).
@@ -929,8 +943,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
     whose anonymous union has a member with a default constructor of its own, two variant
     members with default member initialisers, and an anonymous union member named as another
     member of its class ([unions](#unions));
-  - a `constexpr` constructor that gives a member that is an object no value ([dcl.constexpr] p4;
-    tried);
   - an anonymous struct in a class ([anonymous unions](#anonymous-unions));
   - a pointer to member of a bit-field, and a bit-field's default member initialiser
     ([bit-fields](#bit-fields)).

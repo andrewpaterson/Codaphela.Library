@@ -244,6 +244,8 @@ public:
 
 	char*					AddString(const char* szText, size uiLength);
 
+	uint64					GetHash(void);
+
 	char*					Print(CChars* psz);
 	void					Dump(void);
 

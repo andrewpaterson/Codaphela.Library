@@ -29,6 +29,10 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPPClassLayout.h"
 
 
+//An overrider and what it overrides are both deleted or neither is.  [class.virtual] 16
+#define CPP_OVERRIDES_DELETED	"The function is deleted and the virtual function it overrides isn't, or the other way about"
+
+
 //////////////////////////////////////////////////////////////////////////
 //
 // The unit's diagnostics, declarators, context and types, asked for once.
@@ -1579,7 +1583,8 @@ bool CCPPClasses::ClassBitField(CCPPClass* pcClass, CCPPSyntaxDeclSpecifiers* pc
 // A class's functions' override and final ([class.virtual] 4 and 5): one
 // declared override must override a base class's virtual function, and none
 // may override one declared final.  One that overrides may allow only the
-// exceptions the function it overrides allows ([except.spec] 5).  One that overrides and is declared
+// exceptions the function it overrides allows ([except.spec] 5), and is
+// deleted only if that is ([class.virtual] 16).  One that overrides and is declared
 // neither is warned about (mbWarnMissingOverride), but for a destructor, as
 // G++'s -Wsuggest-override doesn't.
 //
@@ -1613,6 +1618,10 @@ bool CCPPClasses::CheckOverrides(CCPPClass* pcClass)
 		{
 			bResult &= mpcDiagnostics->Error(pcFunction->mpcDeclarator, "The function overrides one declared final");
 		}
+		else if (pcOverridden && (IsDeleted(pcFunction) != IsDeleted(pcOverridden)))
+		{
+			bResult &= mpcDiagnostics->Defer(pcFunction->mpcDeclarator->miFirstToken, CPP_OVERRIDES_DELETED);
+		}
 		else if (pcOverridden && !ReturnsCovariant(pcFunction, pcOverridden))
 		{
 			//[class.virtual] 7
@@ -1635,7 +1644,23 @@ bool CCPPClasses::CheckOverrides(CCPPClass* pcClass)
 	{
 		bResult &= mpcDiagnostics->Error(pcClass->mpcSpecifier, "The class's destructor allows exceptions that the virtual destructor it overrides doesn't");
 	}
+	if (pcOverridden && (IsDeleted(pcFunction) != IsDeleted(pcOverridden)))
+	{
+		bResult &= mpcDiagnostics->Defer(pcClass->mpcSpecifier->miFirstToken, CPP_OVERRIDES_DELETED);
+	}
 	return bResult;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a member function is deleted: declared so, or a destructor the
+// compiler writes and can't (CCPPBinder::IsDestructorDeleted).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPClasses::IsDeleted(CCPPFunction* pcFunction)
+{
+	return (pcFunction->meKind == CPPFK_Destructor) ? mpcUnit->GetBinder()->IsDestructorDeleted(pcFunction->mpcClass) : pcFunction->mbDeleted;
 }
 
 
