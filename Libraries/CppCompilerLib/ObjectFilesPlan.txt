@@ -1,0 +1,79 @@
+Status: in progress 2027-01-02 — step 1 built; the rest not started
+Next: step 2, keep the small functions between builds
+
+Assembly and object files for the compiler
+==========================================
+
+Goal: faster builds first, then compile, assemble and link through files, so each stage needs less memory on the
+HCP65.
+
+
+A. Faster compiler, same compiled code
+--------------------------------------
+
+Every program must come out byte for byte as it does today.  A step that can't manage that moves to B.
+
+  1. Buffer the writing.  Built 2027-01-02.
+     CCPP65Assembly::Write writes its listing through BaseLib's BufferedFile.  hcp65build always writes listings, so
+     every ordinary build gains.  Nothing writes objects or libraries to disk yet, and their Write takes the caller's
+     file: step 3 gives them a BufferedFile.
+  2. Keep the small functions between builds.
+     Save what CIRImports holds, unit by unit, and load it before the next build.  410 of modplay's 846 units are
+     compiled twice, because they call a small function that wasn't ready yet.  Turning inlining between units off
+     halves the compile time, so that is the most this can save.
+
+  3. Reuse unchanged objects.
+     hcp65build keeps each unit's object and compiles only what changed.  This is the largest gain for everyday
+     builds.  It needs step 2: a changed unit must still find the small functions of units that weren't compiled.
+
+
+B. Faster compiler, compiled code may change slightly
+-----------------------------------------------------
+
+  4. Prebuilt libraries.
+     Build BaseLib and the others once per set of options, each as one library file with its small functions.  A new
+     program then compiles only its own sources: 2 of modplay's 846 units.  Library code could no longer inline a
+     function of the program's.
+
+
+C. Less memory, for the HCP65; no faster on the PC
+--------------------------------------------------
+
+  5. Link from files.  Read names and relocations first, load only the objects used, and copy code bytes at the end
+     (SetSkipSectionBytes exists; the linker doesn't use it yet).
+  6. Assembly files.  Give each library its own folder, so two units of one name can't clash, and add a CAsmSource that
+     reads a file a line at a time.
+  7. Separate programs.  Compile, assemble and link as three programs, on the PC first.
+  8. On the HCP65.  Run the assembler on the emulator with one real unit, then the linker.
+
+
+Checks
+------
+
+  - Every step but 4: the same bytes, on modplay, drgview and the 65 suites.
+  - Step 4: cycles and sizes with CompilerMeasure.py.  Losing all inlining between units cost TestBaseLib65 13.9% more
+    cycles; the aim is under 1%.
+  - Steps 1 to 4: compile time before and after.
+
+
+Risks
+-----
+
+  - A stale object is worse than a slow build.  Step 3 must watch the source, headers, defines, options, the compiler
+    itself, the small functions a unit inlined, and those it looked for and didn't find.  When unsure, it compiles.
+  - 177 of modplay's 846 objects pass 64KB even without debug text, so on the HCP65 nothing may hold a whole object in
+    one ordinary array.
+
+
+Not in this plan
+----------------
+
+The parser's memory (46MB for the biggest unit), the 64KB collections in the front end, and the compiler's 3.4MB of
+code.  They still stop the compiler running on the HCP65.
+
+
+Open questions
+--------------
+
+  - Whether debug text is kept in object files.  Recommended: yes on the PC, and off on the HCP65, where it nearly
+    triples their size.

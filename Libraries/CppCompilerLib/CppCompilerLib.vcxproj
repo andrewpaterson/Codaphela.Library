@@ -724,6 +724,7 @@
     <None Include="ExceptionsPlan.txt" />
     <None Include="IR.txt" />
     <None Include="MixedModelPlan.txt" />
+    <None Include="ObjectFilesPlan.txt" />
     <None Include="OptimiserFollowUpPlan.txt" />
     <None Include="OptimiserPlan.txt" />
     <None Include="SemanticLayerPlan.txt" />

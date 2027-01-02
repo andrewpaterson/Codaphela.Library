@@ -22,6 +22,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include <stdlib.h>
 #include "BaseLib/FileBasic.h"
 #include "BaseLib/DiskFile.h"
+#include "BaseLib/BufferedFile.h"
 #include "CPP65Assembly.h"
 
 
@@ -279,8 +280,9 @@ void CCPP65Assembly::Text(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Writes the assembly (a listing) a line at a time.  False if it couldn't be
-// written, or read whole (IsWhole).
+// Writes the assembly (a listing) a line at a time, through a buffer (a big
+// unit's has over 100,000 lines).  False if it couldn't be written, or read
+// whole (IsWhole).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPP65Assembly::Write(const char* szFilename)
@@ -291,7 +293,7 @@ bool CCPP65Assembly::Write(const char* szFilename)
 	lsize		uiTotal;
 	bool		bResult;
 
-	cFile.Init(DiskFile(szFilename));
+	cFile.Init(BufferedFile(DiskFile(szFilename)));
 	if (!cFile.Open(EFM_Write_Replace))
 	{
 		cFile.Kill();
