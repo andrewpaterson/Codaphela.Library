@@ -178,7 +178,7 @@ suite.  `TEST_PROJECT65_ONLY` runs the tests it names, guarded or not, and skips
 | TestBaseLib65 | TestLib, BaseLib | 226 | 101 programs, 30,001 asserts | 155 programs, 30,001 asserts |
 | TestStandardLib65 | TestLib, StandardLib, BaseLib | 82 | 57, 4,877 | 55, 4,662 |
 | TestSupportLib65 | TestLib, SupportLib, StandardLib, BaseLib | 112 | 51, 25,533 | 47, 17,051 |
-| TestWindowLib65 | TestLib, WinRefLib, WindowLib, InputLib, SupportLib, StandardLib, BaseLib | 71 | 59, 10,571 | 53, 8,883 |
+| TestWindowLib65 | TestLib, WinRefLib, WindowLib, InputLib, SupportLib, StandardLib, BaseLib | 72 | 60, 10,716 | 54, 9,028 |
 
 (Test calls counted 2026-12-26.)  Some tests are empty and print *No Tests Run!*, such as TestMeshColours.  Each suite's
 tests left out are guarded in its test project's `main` ([`TestBaseLib/TestBaseLib.cpp`],

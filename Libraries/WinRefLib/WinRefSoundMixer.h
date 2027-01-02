@@ -27,8 +27,9 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 typedef CArrayTemplate<int16>	CArraySoundSample;
 
 
-//The reference sound output: it plays nothing, and keeps every frame written for a test to read.  It says as many are
-//queued as it is told to.  Made not to open, it's a host without a sound device.
+//The reference sound output: it plays nothing, and keeps every frame written for a test to read.  On the W65C816 an
+//array can't be longer than 64KB, so no more than that.  It says as many are queued as it is told to.  Made not to open,
+//it's a host without a sound device.
 class CWinRefSoundMixer : public CNativeSoundMixer
 {
 CONSTRUCTABLE(CWinRefSoundMixer);

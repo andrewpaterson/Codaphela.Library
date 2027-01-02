@@ -364,7 +364,8 @@ void TestSoundVoiceVolume(Ptr<CWinRefSoundFactory> pSoundFactory)
 //
 // A mono sound's power is the same all the way across, twice its level
 // squared, and it gets there without a jump.  A stereo sound's pan is a
-// balance, unless it's made mono.
+// balance, unless it's made mono.  The blocks are short as what's written
+// has to stay under the 64KB an array can be on the W65C816.
 //
 //////////////////////////////////////////////////////////////////////////
 void TestSoundVoicePan(Ptr<CWinRefSoundFactory> pSoundFactory)
@@ -393,10 +394,10 @@ void TestSoundVoicePan(Ptr<CWinRefSoundFactory> pSoundFactory)
 	for (i = 1; i <= 40; i++)
 	{
 		pVoice->SetPan((float64)i / 20.0 - 1.0);
-		cMixer.Mix(480);
-		iStep = (cMixer.LargestStep(480) > iStep) ? cMixer.LargestStep(480) : iStep;
-		fLeft = (float64)cMixer.Left(240) / TEST_SOUND_VOICE_LEVEL;
-		fRight = (float64)cMixer.Right(240) / TEST_SOUND_VOICE_LEVEL;
+		cMixer.Mix(240);
+		iStep = (cMixer.LargestStep(240) > iStep) ? cMixer.LargestStep(240) : iStep;
+		fLeft = (float64)cMixer.Left(120) / TEST_SOUND_VOICE_LEVEL;
+		fRight = (float64)cMixer.Right(120) / TEST_SOUND_VOICE_LEVEL;
 		fPower = fLeft * fLeft + fRight * fRight;
 		fLeast = (fPower < fLeast) ? fPower : fLeast;
 		fMost = (fPower > fMost) ? fPower : fMost;
