@@ -569,7 +569,7 @@ initialiser chooses, and those without one by the default constructor ([class.in
 
 ### Member initialisers
 
-<!-- tests MemberInitialisers SpecialMemInitialiserNotMemberRefused
+<!-- tests MemberInitialisers SpecialMemInitialiserArray* SpecialMemInitialiserNotMemberRefused
 SpecialMemInitialiserTwiceRefused SpecialMemInitialiserOverDefault SpecialMemInitialiserUsesEarlier
 ParameterNamedAsMember SpecialReferenceMemberUninitialisedRefused
 SpecialConstMemberUninitialisedRefused ClassUnionConstructorMakesNamedMember
@@ -597,6 +597,12 @@ own ([class.base.init] p7).
   `S() { }` is refused for `int& r;` and for `const int k;`
   (`#!case SpecialReferenceMemberUninitialisedRefused`,
   `#!case SpecialConstMemberUninitialisedRefused`).
+- An array member takes a list in braces, `t{3, 5}`, a string, or nothing, `t()`, which zeroes it
+  (`#!case SpecialMemInitialiserArray`).  Values in parentheses, `t(3, 5)`, are refused
+  ([dcl.init] p17, [`CCPPFunctionDeclarer::CheckMemberInitialisers`],
+  `#!case SpecialMemInitialiserArrayObjectsRefused`,
+  `#!case SpecialMemInitialiserArrayNumbersRefused`,
+  `#!case SpecialMemInitialiserArrayInstanceRefused`).
 - A union's constructor initialises at most one member, the one it names, and none if it names none
   ([class.base.init] p8, `#!case ClassUnionConstructorMakesNamedMember`).
 - A member of an anonymous union is named as any member is, and is initialised in its place among
@@ -1105,7 +1111,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
   - a class's deleted `operator delete` used by `delete`, and a virtual destructor of a class that
     can't reach its base's (tried);
   - a deleted virtual function overriding one that isn't, and the other way about (tried);
-  - an array member of objects given values in parentheses, `X t[2];` and `t(3, 5)` (tried);
 - It refuses what C++14 takes:
   - a conversion function to its own class ([conversion functions](#conversion-functions));
   - the first base's constructors, when two using-declarations inherit from two bases ([inheriting

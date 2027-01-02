@@ -1640,6 +1640,26 @@ bool CCPPFunctionDeclarer::Delegates(CCPPFunction* pcFunction)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Whether an array member may be initialised by pcInitialiser: a list in
+// braces, () or a string in parentheses.  Whether the array takes what the
+// list has or the string is asked where it is made.  [dcl.init] 17
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPFunctionDeclarer::InitialisesArray(CCPPSyntax* pcInitialiser)
+{
+	CArraySyntax*	papcElements;
+
+	if (!pcInitialiser || (pcInitialiser->GetKind() != CPPS_ParenthesisedInitializer))
+	{
+		return true;
+	}
+	papcElements = mpcUnit->GetPacks()->ListElements(pcInitialiser);
+	return !papcElements || (papcElements->NumElements() == 0) || ((papcElements->NumElements() == 1) && mpcUnit->GetTypeChecker()->IsStringLiteral(papcElements->GetPtr(0)));
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A constructor's member initialisers: each names a member or a base of
 // its class, once; a delegating one (naming the class) is the only one;
 // and a reference member, or a const one of a type with no constructor of
@@ -1713,6 +1733,10 @@ bool CCPPFunctionDeclarer::CheckMemberInitialisers(CCPPFunction* pcFunction)
 			}
 		}
 		psField = pcNamed ? NULL : pcClass->FindField(lliName, &iOffset);
+		if (psField && psField->psType->IsArray() && !InitialisesArray(pcMember->mpcInitializer))
+		{
+			return mpcDiagnostics->Error(pcMember, "An array member is given values in braces: in parentheses it takes none, or the string an array of characters is");
+		}
 		if (psField && !mpcUnit->GetExceptions()->CheckFieldExceptions(psField, pcMember->mpcInitializer, false))
 		{
 			//A member that is a pointer to a function declared noexcept, given one that isn't.  [except.spec] 5
