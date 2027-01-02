@@ -1040,6 +1040,19 @@ SCPP65Type* CCPP65Types::Array(SCPP65Type* psElement, int iCount)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The array type psArray, however many arrays deep, with the size its
+// objects' class has now: an array of a class that wasn't complete was made
+// with no size.  Any other type is itself.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPP65Types::Resized(SCPP65Type* psArray)
+{
+	return psArray->IsArray() ? Array(Resized(psArray->psBase), psArray->iCount) : psArray;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A function type.  The parameters are copied.  bConstFunction and
 // bVolatileFunction are a member function's const and volatile, after its
 // parameters, which make it another type: a pointer to a member function

@@ -771,7 +771,7 @@ bool CCPPClass::NeedsConstructor(void)
 		{
 			return true;
 		}
-		psType = psField->psType->ElementType();
+		psType = psField->psType->InnermostElement();
 		if (psType->IsClass() && psType->pcClass->NeedsConstructor())
 		{
 			return true;
@@ -941,7 +941,7 @@ bool CCPPClass::NeedsDestructor(void)
 	for (i = 0; i < macFields.NumElements(); i++)
 	{
 		psField = macFields.Get(i);
-		psType = psField->psType->ElementType();
+		psType = psField->psType->InnermostElement();
 		if (psType->IsClass() && psType->pcClass->mpcDestructor)
 		{
 			return true;
@@ -1088,8 +1088,7 @@ bool CCPPClass::IsTriviallyAssignable(void)
 	}
 	for (i = 0; i < macFields.NumElements(); i++)
 	{
-		psType = macFields.Get(i)->psType;
-		psType = psType->ElementType();
+		psType = InnermostFieldType(i);
 		if (psType->IsClass() && !psType->pcClass->IsTriviallyAssignable())
 		{
 			return false;
@@ -1123,8 +1122,7 @@ bool CCPPClass::IsTriviallyCopyable(void)
 	}
 	for (i = 0; i < macFields.NumElements(); i++)
 	{
-		psType = macFields.Get(i)->psType;
-		psType = psType->ElementType();
+		psType = InnermostFieldType(i);
 		if (psType->IsClass() && !psType->pcClass->IsTriviallyCopyable())
 		{
 			return false;

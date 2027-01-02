@@ -2787,8 +2787,6 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 	bool				bConst;
 	size				i;
 	size				uiMark;
-	int					j;
-	int					iCount;
 	int					iOffset;
 
 	pcBinder = mpcUnit->GetBinder();
@@ -2824,20 +2822,14 @@ bool CCPP65IRFrontEnd::CopyParts(CCPPClass* pcClass, SIRReference sDestination, 
 	for (i = 0; i < pcClass->macFields.NumElements(); i++)
 	{
 		psField = pcClass->macFields.Get(i);
-		psType = psField->psType;
-		iCount = 1;
-		if (psType->IsArray())
-		{
-			iCount = psType->iCount;
-			psType = psType->psBase;
-		}
+		psType = psField->psType->InnermostElement();
 		if (!psType->IsClass())
 		{
 			continue;
 		}
-		for (j = 0; j < iCount; j++)
+		//Each object of an array, however many arrays deep.
+		for (iOffset = psField->iOffset; iOffset < psField->iOffset + psField->psType->iBytes; iOffset += psType->iBytes)
 		{
-			iOffset = psField->iOffset + j * psType->iBytes;
 			if (!CopyPart(pcBinder->FieldSource(pcClass, i, bConst), AddressAt(sDestination, iOffset), AddressAt(sSource, iOffset), bMove, IRNone()))
 			{
 				return false;
@@ -3005,7 +2997,6 @@ bool CCPP65IRFrontEnd::AssignParts(CCPPClass* pcClass, SIRReference sDestination
 	SCPP65Type*			psType;
 	bool				bConst;
 	size				i;
-	int					j;
 	int					iOffset;
 
 	pcBinder = mpcUnit->GetBinder();
@@ -3032,15 +3023,15 @@ bool CCPP65IRFrontEnd::AssignParts(CCPPClass* pcClass, SIRReference sDestination
 	for (i = 0; i < pcClass->macFields.NumElements(); i++)
 	{
 		psField = pcClass->macFields.Get(i);
-		psType = psField->psType->ElementType();
+		psType = psField->psType->InnermostElement();
 		if (!psType->IsClass())
 		{
 			CopyPieces(AddressAt(sDestination, psField->iOffset), AddressAt(sSource, psField->iOffset), psField->psType->iBytes);
 			continue;
 		}
-		for (j = 0; j < (psField->psType->IsArray() ? psField->psType->iCount : 1); j++)
+		//Each object of an array, however many arrays deep.
+		for (iOffset = psField->iOffset; iOffset < psField->iOffset + psField->psType->iBytes; iOffset += psType->iBytes)
 		{
-			iOffset = psField->iOffset + j * psType->iBytes;
 			if (!AssignPart(psType, pcBinder->FieldSource(pcClass, i, bConst), AddressAt(sDestination, iOffset), AddressAt(sSource, iOffset), bMove, true))
 			{
 				return false;

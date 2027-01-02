@@ -3825,7 +3825,7 @@ SCPP65Type* CCPP65TypeChecker::CheckedSizeofType(CCPPSyntax* pcSizeof)
 		mpcDiagnostics->BeginQuiet();
 		psType = OperandType(pcExpression->mpcType, pcExpression->mpcOperand);
 		mpcDiagnostics->EndQuiet();
-		pcClass = (psType && psType->ElementType()->IsClass()) ? psType->ElementType()->pcClass : NULL;
+		pcClass = (psType && psType->InnermostElement()->IsClass()) ? psType->InnermostElement()->pcClass : NULL;
 		bComplete = !pcClass || pcClass->IsComplete() || (mpcUnit->GetInstantiator()->FindSpecifier(pcClass) && !mpcUnit->GetClasses()->IsDefinedAround(pcClass, pcSizeof) && !pcClass->IsBeingMade());
 		if (pcClass && bComplete && !mpcUnit->GetClasses()->CompleteClass(pcClass, pcSizeof))
 		{

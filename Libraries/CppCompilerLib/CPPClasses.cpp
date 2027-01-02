@@ -1087,7 +1087,7 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 				bResult &= mpcDiagnostics->Defer(pcInit->miFirstToken, "A union has no reference member");
 				continue;
 			}
-			psElement = psType->ElementType();
+			psElement = psType->InnermostElement();
 			mpcDiagnostics->BeginKeeping();
 			bComplete = !psElement->IsClass() || CompleteClass(psElement->pcClass, pcInit);
 			EndMemberType(pcClass, bComplete);
@@ -1098,7 +1098,7 @@ bool CCPPClasses::ClassMember(CCPPClass* pcClass, CCPPSyntax* pcMember)
 			}
 			if (psType->IsArray() && psElement->IsClass())
 			{
-				psType = mpcTypes->Array(psElement, psType->iCount);
+				psType = mpcTypes->Resized(psType);
 			}
 			psField = pcClass->macFields.Add();
 			psField->Init(pcInit->mpcSymbol, psType);

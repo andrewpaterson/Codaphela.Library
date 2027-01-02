@@ -3575,7 +3575,7 @@ bool CCPPBinder::HasMemberMadeByCode(CCPPClass* pcClass)
 	for (i = 0; i < pcClass->macFields.NumElements(); i++)
 	{
 		psField = pcClass->macFields.Get(i);
-		psType = psField->psType->ElementType();
+		psType = psField->psType->InnermostElement();
 		if (psType->IsClass() && psType->pcClass->NeedsConstructor())
 		{
 			return true;
