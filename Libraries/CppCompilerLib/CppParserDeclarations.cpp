@@ -608,6 +608,22 @@ CCPPSyntaxDeclaration* CCPPParser::ParseSimpleDeclaration(CCPPSyntax* pcParent, 
 		return ParseFunctionDefinition(pcParent, pcSpecifiers, pcDeclarator, eContext, iFirstToken);
 	}
 
+	if ((eContext == CPPDC_Class) && (miTentative == 0) && !pcSpecifiers->mpcType && (pcSpecifiers->NumTypeKeywords() == 0) && !pcDeclarator->IsFunction() && pcDeclarator->GetName() && !IsSkimming(iFirstToken))
+	{
+		if (pcSpecifiers->muiFlags & CPPDS_FRIEND)
+		{
+			//friend X; with no X, or T::X in a template without typename.  [class.friend] 3, [temp.res] 2
+			ErrorAt(pcDeclarator->miFirstToken, "A friend that is no function names a type: a template parameter's needs typename or its key, struct T::X");
+			return NULL;
+		}
+		if (Is(CT_Colon))
+		{
+			//T::type : 3;  [class.bit] 1
+			ErrorAt(pcDeclarator->miFirstToken, "A bit-field needs a type: a template parameter's needs typename before it");
+			return NULL;
+		}
+	}
+
 	pcSimple = NewSimpleDeclaration(pcParent, pcSpecifiers);
 	for (;;)
 	{
@@ -757,14 +773,15 @@ bool CCPPParser::IsDeclaringSpecifiers(CCPPSyntaxDeclSpecifiers* pcSpecifiers)
 	ECPPSyntax	eKind;
 	size		i;
 
+	if ((pcSpecifiers->muiFlags & CPPDS_FRIEND) && (pcSpecifiers->mpcType || (pcSpecifiers->NumTypeKeywords() > 0)))
+	{
+		//friend int; too, which does nothing.
+		return true;
+	}
 	if (pcSpecifiers->mpcType)
 	{
 		eKind = pcSpecifiers->mpcType->GetKind();
-		if ((eKind == CPPS_ClassSpecifier) || (eKind == CPPS_EnumSpecifier) || (eKind == CPPS_ElaboratedTypeSpecifier))
-		{
-			return true;
-		}
-		return (pcSpecifiers->muiFlags & CPPDS_FRIEND) != 0;
+		return (eKind == CPPS_ClassSpecifier) || (eKind == CPPS_EnumSpecifier) || (eKind == CPPS_ElaboratedTypeSpecifier);
 	}
 
 	for (i = 0; i < pcSpecifiers->macpSpecifiers.NumElements(); i++)

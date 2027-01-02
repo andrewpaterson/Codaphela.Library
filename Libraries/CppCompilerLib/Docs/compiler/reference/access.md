@@ -406,11 +406,20 @@ Which template, and which instance of one, a friend names is on
 
 ### Which class a friend is
 
+<!-- tests AccessFriendTypes AccessFriendNameNotDeclaredRefused AccessFriendNameOfVariableRefused
+AccessFriendNameDependentRefused -->
+
 A friend class is known by the class its name means.  `friend C;` and `friend class C;` work;
 `friend Ct;` with `Ct` a `typedef` of a class, and `friend T;` in a class template, are taken but
 make no friend, so their uses are refused.  C++14 makes the class a friend in both ([class.friend]
 p3).  A class template's instances are one class here ([above](#public-protected-and-private)), so
 `friend struct Box<int>;` makes every `Box` a friend.
+
+What a friend without a class's key names must be a type, `friend int;` too, which makes none
+(`#!case AccessFriendTypes`).  `friend X;` is refused where there is no `X`
+(`#!case AccessFriendNameNotDeclaredRefused`) or it is a variable
+(`#!case AccessFriendNameOfVariableRefused`).  In a class template, `friend T::X;` is refused, as it
+needs `typename` or `struct` ([temp.res] p3, `#!case AccessFriendNameDependentRefused`).
 
 ## Protected members
 

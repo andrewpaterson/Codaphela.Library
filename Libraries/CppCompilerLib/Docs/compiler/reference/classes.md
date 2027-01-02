@@ -718,7 +718,7 @@ class's, as g++ and the Microsoft compiler do ([Supported C++](../language.md#wh
 
 ## Bit-fields
 
-<!-- tests ClassBitFields BitFields ClassBitFieldBoolAndEnum ClassBitFieldAddressRefused
+<!-- tests ClassBitFieldUnnamedType ClassBitFieldNoType* ClassBitFields BitFields ClassBitFieldBoolAndEnum ClassBitFieldAddressRefused
 ClassBitFieldReferenceRefused ClassBitFieldConstReference ClassBitFieldStaticRefused
 ClassBitFieldNegativeRefused ClassBitFieldZeroNamedRefused -->
 
@@ -739,7 +739,10 @@ every value of the enumeration when it is wide enough for them ([class.bit] p4,
 `int` holds every value of its width ([Standard Conversions](conversions.md#integral-promotions)).
 
 A bit-field without a name takes its bits and is no member: it can't be initialised or named
-([class.bit] p2).  One of width 0 ends the allocation unit, so the next bit-field starts a new one;
+([class.bit] p2).  It has a type all the same, `typename T::type : 3;` in a class template
+(`#!case ClassBitFieldUnnamedType`): one whose name is no type is refused
+(`#!case ClassBitFieldNoTypeRefused`, `#!case ClassBitFieldNoTypeDependentRefused`).  One of width 0
+ends the allocation unit, so the next bit-field starts a new one;
 only a bit-field without a name may have width 0 (`#!case ClassBitFieldZeroNamedRefused`).  How
 the bits are placed in a class, and in which unit, is left to the implementation ([class.bit] p1):
 the compiler places them as MSVC does, on [Data Layout](data.md#bit-fields).
