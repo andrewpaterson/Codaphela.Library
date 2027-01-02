@@ -1,5 +1,5 @@
 Status: steps 1-9 built and checked 2027-01-02, on the branch sound; not merged
-Next: listen to Melee's ElevenLabs sounds and put them in the game (question 2); then listen to both games, and merge
+Next: listen to both games and both emulators, measure waveOut on the Windows PC, then merge
 
 Game audio for the Codaphela libraries (plan, 2027-01-02)
 =========================================================
@@ -92,8 +92,8 @@ Steps (each with its tests and doc pages)
    never refuses a loop.
 9. Melee gets sound: this proves moving emitters, distance and priority in a real game.
    Built 2027-01-02: CMeleeAudio plays what CMelee says was heard, and keeps a loop going for each engine, beam and
-   seeker. It's heard from as far above the middle of the view as the view is wide, with Doppler. Its ten sounds are
-   made in code (MeleeSoundMaker.cpp), as its ships are.
+   seeker. It's heard from as far above the middle of the view as the view is wide, with Doppler. Its ten sounds
+   are ElevenLabs recordings, in Data/Sounds/Sounds.xml (question 2).
 
 Later, when a game needs them: streaming long files from disk on a thread of its own (no game has any: the songs are
 XMs, rendered as they play), compressed music with it, and low-pass and reverb on a group for SiberCity's indoors and
@@ -113,7 +113,7 @@ Checks
 - By ear, by me: clicks, latency, and Into Oblivion X before and after, which should be as good or better.
 
 Results, 2027-01-02:
-- TestWindowLib (30,561 tests), TestSoundLib (321), TestMeleeLib (730) and TestIntoOblivionLib (477) pass as 64-bit
+- TestWindowLib (30,561 tests), TestSoundLib (321), TestMeleeLib (761) and TestIntoOblivionLib (479) pass as 64-bit
   Release, and under ASan.  The two libraries' also pass as 32-bit Debug and under TSan, and TestSoundLib as MSVC's
   Release under Wine.
 - TestSoundVoice passes on the 65C64 and the W65C816.  The rest of TestWindowLib65 wasn't run again, so its new minimums
@@ -136,8 +136,9 @@ Questions, answered 2027-01-02
 1. Which game does step 9 give sound to, Melee or SiberCity?
    Melee, as built.
 2. Where do Melee's sounds come from?  Built as sounds made in code out of tones and noise.
-   ElevenLabs: its sounds are made and listened to first, then Melee reads them from a Sounds.xml, as Into Oblivion X
-   does, and MeleeSoundMaker goes.  Its plan has to allow them in a released game.
+   ElevenLabs.  Built: Melee reads ten recordings from Data/Sounds/Sounds.xml, as Into Oblivion X does, and the code
+   that made the old ones has gone.  Data/Sounds/README.md has how each was described.  The ElevenLabs plan they were
+   made on has to allow them in a released game.
 3. Are a game's effects varied enough, or too much?
    As built: up to 5% in volume and 3% in pitch each time one is played, which a sound can set for itself.
 4. Should the games run with less delay than 100 ms?
