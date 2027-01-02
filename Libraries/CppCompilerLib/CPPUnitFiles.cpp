@@ -96,11 +96,13 @@ void CCPPUnitFiles::GetPath(const char* szUnit, const char* szExtension, CChars*
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szUnit's object, from its file into pcObject, which is empty.  False if
-// the file isn't there or hasn't the hash ulliHash.
+// szUnit's object, from its file into pcObject, which is empty.  With bUse it
+// stays in the file (CAsmObject::UseFile), which must then be left as it is
+// until the program is linked.  False if the file isn't there or hasn't the
+// hash ulliHash.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPUnitFiles::ReadObject(const char* szUnit, uint64 ulliHash, CAsmObject* pcObject)
+bool CCPPUnitFiles::ReadObject(const char* szUnit, uint64 ulliHash, CAsmObject* pcObject, bool bUse)
 {
 	CChars	szPath;
 	void*	pvBytes;
@@ -110,9 +112,9 @@ bool CCPPUnitFiles::ReadObject(const char* szUnit, uint64 ulliHash, CAsmObject* 
 	szPath.Init();
 	GetPath(szUnit, CPP_UNIT_FILES_OBJECT, &szPath);
 	pvBytes = ReadHashed(szPath.Text(), ulliHash, &uiLength);
-	szPath.Kill();
-	bResult = pvBytes && pcObject->ReadBytes(pvBytes, uiLength);
+	bResult = pvBytes && (bUse ? pcObject->UseFile(szPath.Text()) : pcObject->ReadBytes(pvBytes, uiLength));
 	SafeFree(pvBytes);
+	szPath.Kill();
 	return bResult;
 }
 

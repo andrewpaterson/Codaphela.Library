@@ -212,7 +212,7 @@ bool CCPPLibraryUnits::ReadRecord(CArrayUint8* pacRecord, SCPPStoredUnit* psUnit
 //////////////////////////////////////////////////////////////////////////
 bool CCPPLibraryUnits::ReadObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject)
 {
-	return mcFiles.ReadObject(psUnit->szName.Text(), psUnit->ulliObject, pcObject);
+	return mcFiles.ReadObject(psUnit->szName.Text(), psUnit->ulliObject, pcObject, false);
 }
 
 
@@ -245,15 +245,41 @@ bool CCPPLibraryUnits::ReadListing(SCPPStoredUnit* psUnit, const char* szListing
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Writes psUnit, its object's bytes pacObject and a copy of its listing, the
-// file szListing, if it is there (NULL for no listings).  The record is
+// Writes psUnit, a copy of its object, the file szObject, and one of its
+// listing, szListing, if it is there (NULL for no listings).  The record is
 // last, with the others' hashes.  False if it couldn't: the unit isn't used
 // then.  Several threads may, but each its own unit.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPLibraryUnits::Write(SCPPStoredUnit* psUnit, CArrayUint8* pacObject, const char* szListing)
+bool CCPPLibraryUnits::Write(SCPPStoredUnit* psUnit, const char* szObject, const char* szListing)
 {
-	return mbReadable && mcFiles.WriteObject(psUnit->szName.Text(), pacObject, &psUnit->ulliObject) && WriteListing(psUnit, szListing) && WriteRecord(psUnit);
+	return mbReadable && WriteObject(psUnit, szObject) && WriteListing(psUnit, szListing) && WriteRecord(psUnit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// False if szObject isn't the file psUnit's object was written to.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPLibraryUnits::WriteObject(SCPPStoredUnit* psUnit, const char* szObject)
+{
+	CChars	szPath;
+	void*	pvBytes;
+	size	uiLength;
+	bool	bResult;
+
+	pvBytes = CCPPUnitFiles::ReadHashed(szObject, psUnit->ulliObject, &uiLength);
+	if (!pvBytes)
+	{
+		return false;
+	}
+	szPath.Init();
+	mcFiles.GetPath(psUnit->szName.Text(), CPP_UNIT_FILES_OBJECT, &szPath);
+	bResult = CCPPUnitFiles::Write(szPath.Text(), pvBytes, uiLength);
+	szPath.Kill();
+	free(pvBytes);
+	return bResult;
 }
 
 

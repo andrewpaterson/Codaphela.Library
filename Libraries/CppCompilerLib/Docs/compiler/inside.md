@@ -11,7 +11,7 @@ for both processors.
 | IR front end | [`CCPP65IRFrontEnd`] | Each function body written as [IR](ir.md), every local a frame slot. |
 | Inline and optimise | [`CIRInliner`], [`CIROptimiser`], [`CIRInterprocedural`] | Slots whose address doesn't escape promoted to SSA temporaries; the IR made smaller and faster, the same for both processors. |
 | Back end | [`CIRW65C816Backend`], [`CIR65Backend`] | IR to the processor's assembly text, with its own passes over the code. |
-| Assemble | [`CAsmW65C816Assembler`], [`CAsm65C64Assembler`] | Assembly text to an object, in memory. |
+| Assemble | [`CAsmW65C816Assembler`], [`CAsm65C64Assembler`] | Assembly text to an object. |
 | Link | [`CAsm65Linker`] | Every unit's object, Libc65 and the runtime, to the output file. |
 
 [`CCPP65Builder`] runs these for every unit of a program, on several threads (one unit a thread),
@@ -143,7 +143,7 @@ it is also written out as a `.lst` file with each C++ line as a comment.
 
 <!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources
 TestCPP65JobsNoTarget TestCPP65JobsAgainDefaultArguments TestCPP65JobsUnitsDirectory
-TestCPP65JobsLibraryDirectory -->
+TestCPP65JobsLibraryDirectory TestCPP65JobsLinkFromFiles -->
 
 A program compiled a unit at a time and one compiled by four threads are the same: the same map,
 errors, warnings and bytes, on both processors (`#!case TestCPP65JobsProject`,
@@ -162,7 +162,9 @@ program, the listings and the warnings are the same as without the directory, wh
 An object or a listing that is damaged or gone is made again (`#!case TestCPP65JobsUnitsDirectory`).
 A library's units can be kept for every program that has it ([`CCPP65Builder::SetLibraryDirectory`]): a
 program's first build takes those another program's build left, and is the same as if it had compiled them
-(`#!case TestCPP65JobsLibraryDirectory`).
+(`#!case TestCPP65JobsLibraryDirectory`).  The objects are linked from the directory's files, which takes
+less memory than holding them all, and may be linked again with another source
+(`#!case TestCPP65JobsLinkFromFiles`).
 
 Asked for, the builder reports each unit once as it finishes, by name, and again if it is compiled
 again (`#!case TestCPP65JobsUnitReports`).  A project's sources may be named relative to its

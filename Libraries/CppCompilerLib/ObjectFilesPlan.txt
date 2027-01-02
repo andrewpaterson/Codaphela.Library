@@ -1,6 +1,6 @@
-Status: in progress 2027-01-02 — steps 1 to 4 built, the faster compiler; 5 to 8, less memory, not started
-Next: step 5, linking from files
-Waiting on the user: a go for step 5
+Status: in progress 2027-01-02 — steps 1 to 4 built, the faster compiler, and step 5, linking from files; 6 to 8, less memory, not started
+Next: step 6, assembly files
+Waiting on the user: a go for step 6
 
 Assembly and object files for the compiler
 ==========================================
@@ -84,8 +84,25 @@ Every program must come out byte for byte as it did before.
 B. Less memory, for the HCP65; no faster on the PC
 --------------------------------------------------
 
-  5. Link from files.  Read names and relocations first, load only the objects used, and copy code bytes at the end
-     (SetSkipSectionBytes exists; the linker doesn't use it yet).
+  5. Link from files.  Built 2027-01-02.
+     CAsm65Object::UseFile makes an object one that stays in its file, and CAsm65Linker reads what it needs of it:
+     hashes of the names every object defines, the names and relocations of those it links, and the bytes and debug
+     records of one at a time.  A unit's object goes to its file as soon as it is compiled (CCPPUnitSchedule::
+     PutObject).  Design/assembler.md, "Objects in files", says how it works.
+
+     The link alone, from the program's main with its units' objects, 64 bit, 2027-01-02, two runs each:
+                                     memory it takes, at most      processor time
+                                     in memory     from files      in memory    from files
+       modplay, 893 objects            309 MB         74 MB          0.44 s        0.28 s
+       drgview                         599 MB        211 MB          0.9 s         0.8 s
+       the kernal                      127 MB         27 MB          0.19 s        0.11 s
+     hcp65build with nothing changed, 64 bit, at most, one build each: modplay 1532 MB to 1301 MB, drgview 2343 MB to
+     1901 MB, the kernal 877 MB to 805 MB.  The rest is the compiler's own: the units are still preprocessed.
+     Eight programs came out the same as from step 4's compiler, listings too, built whole and with nothing changed.
+
+     What is left in memory is mostly the program itself and its debug info, which are made whole before they are
+     written, and the names of the objects linked, for the map.  Objects from assembly, and every object of a build
+     with no units directory, are still in memory.
   6. Assembly files.  Give each library its own folder, so two units of one name can't clash, and add a CAsmSource that
      reads a file a line at a time.
   7. Separate programs.  Compile, assemble and link as three programs, on the PC first.

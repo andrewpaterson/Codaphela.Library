@@ -56,9 +56,10 @@ public:
 	SCPPStoredUnit*	Read(const char* szUnit, uint64 ulliKey);
 	bool			ReadObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject);
 	bool			ReadListing(SCPPStoredUnit* psUnit, const char* szListing);
-	bool			Write(SCPPStoredUnit* psUnit, CArrayUint8* pacObject, const char* szListing);
+	bool			Write(SCPPStoredUnit* psUnit, const char* szObject, const char* szListing);
 
 protected:
+	bool			WriteObject(SCPPStoredUnit* psUnit, const char* szObject);
 	void			MadeWithPath(CChars* pszDest);
 	uint64			MadeWithHash(void);
 	bool			ReadRecord(CArrayUint8* pacRecord, SCPPStoredUnit* psUnit);

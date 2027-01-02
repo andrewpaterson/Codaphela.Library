@@ -101,8 +101,9 @@ public:
 	SCPPStoredUnit*	Take(const char* szName);
 	size			NumUnits(void) const;
 
-	bool			ReadObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject);
+	bool			UseObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject);
 	bool			WriteObject(SCPPStoredUnit* psUnit, CArrayUint8* pacBytes);
+	void			ObjectPath(SCPPStoredUnit* psUnit, CChars* pszDest);
 
 protected:
 	void			KillUnits(void);

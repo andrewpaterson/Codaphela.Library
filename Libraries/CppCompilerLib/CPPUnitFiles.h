@@ -48,7 +48,7 @@ public:
 	bool	MakeDirectory(void);
 
 	void	GetPath(const char* szUnit, const char* szExtension, CChars* pszDest);
-	bool	ReadObject(const char* szUnit, uint64 ulliHash, CAsmObject* pcObject);
+	bool	ReadObject(const char* szUnit, uint64 ulliHash, CAsmObject* pcObject, bool bUse);
 	bool	WriteObject(const char* szUnit, CArrayUint8* pacBytes, uint64* pulliHash);
 	void	DeleteOthers(CHashSetString<>* pcKept);
 

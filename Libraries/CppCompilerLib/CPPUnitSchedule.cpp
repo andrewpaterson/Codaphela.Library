@@ -449,6 +449,7 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 	mcImports.ResetTurns();
 	if (KeepsUnits())
 	{
+		mcStored.MakeDirectory();
 		OpenLibraryUnits();
 	}
 	if (ReusesUnits())
@@ -640,6 +641,7 @@ void CCPPUnitSchedule::StartUnit(SCPP65CompiledUnit* psUnit, CTranslationUnit* p
 	psUnit->uiCompiled = 0;
 	psUnit->bHasObject = false;
 	psUnit->bNewObject = false;
+	psUnit->bObjectWritten = false;
 }
 
 
@@ -996,7 +998,9 @@ SCPPStoredCompile* CCPPUnitSchedule::ReadStoredCompile(SCPP65CompiledUnit* psUni
 //////////////////////////////////////////////////////////////////////////
 //
 // The unit's object, as psKept has it, and its listing where the program's
-// are: one the program's last build kept is there already.
+// are: one the program's last build kept is there already, and is linked
+// from its file.  Its library's is in memory, as another program's build
+// may write over that, until the unit's turn says it is used (PutObject).
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPUnitSchedule::ReadKept(SCPP65CompiledUnit* psUnit, SCPPStoredUnit* psKept)
@@ -1007,7 +1011,7 @@ bool CCPPUnitSchedule::ReadKept(SCPP65CompiledUnit* psUnit, SCPPStoredUnit* psKe
 	ClearObject(psUnit);
 	if (psUnit->eKept == CPP65UK_Program)
 	{
-		return IsListingAsStored(psUnit) && mcStored.ReadObject(psKept, psUnit->pcObject);
+		return IsListingAsStored(psUnit) && mcStored.UseObject(psKept, psUnit->pcObject);
 	}
 	if (!psUnit->pcLibraryUnits->ReadObject(psKept, psUnit->pcObject))
 	{
@@ -1104,6 +1108,10 @@ bool CCPPUnitSchedule::ReplayCompile(SCPP65CompiledUnit* psUnit)
 	{
 		psUnit->aszLayouts.InsertIntoSorted(psCompile->aszLayouts.Get(ui));
 	}
+	if (psUnit->bHasObject && psUnit->bNewObject)
+	{
+		PutObject(psUnit);
+	}
 	return true;
 }
 
@@ -1117,6 +1125,56 @@ void CCPPUnitSchedule::ClearObject(SCPP65CompiledUnit* psUnit)
 {
 	psUnit->pcObject->Kill();
 	psUnit->pcObject->Init(psUnit->pcFile->ShortName());
+	psUnit->bObjectWritten = false;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// psUnit's object is made, and its turn over: with SetUnitsDirectory it is
+// written now, and leaves memory (WriteObject).  Not yet if the unit may be
+// compiled again and the program's last build kept what that gave, which it
+// would be written over: then WriteStored writes it.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitSchedule::PutObject(SCPP65CompiledUnit* psUnit)
+{
+	if (!psUnit->psStored || !psUnit->bResult)
+	{
+		return;
+	}
+	if ((psUnit->iCompile == CPP_COMPILE_FIRST) && psUnit->psBefore && psUnit->psBefore->apsCompiles[CPP_COMPILE_AGAIN])
+	{
+		return;
+	}
+	WriteObject(psUnit);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Writes psUnit's object to its file in the program's folder, for the next
+// build, and has the linker read it from there: only what it needs of it is in
+// memory again.  False if it couldn't be written: it stays in memory.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPUnitSchedule::WriteObject(SCPP65CompiledUnit* psUnit)
+{
+	CArrayUint8	acObject;
+
+	acObject.Init();
+	if (psUnit->pcObject->WriteBytes(&acObject) && mcStored.WriteObject(psUnit->psStored, &acObject))
+	{
+		ClearObject(psUnit);
+		psUnit->bObjectWritten = mcStored.UseObject(psUnit->psStored, psUnit->pcObject);
+		if (!psUnit->bObjectWritten)
+		{
+			ClearObject(psUnit);
+			psUnit->bResult &= psUnit->pcObject->ReadBytes(acObject.GetData(), acObject.NumElements());
+		}
+	}
+	acObject.Kill();
+	return psUnit->bObjectWritten;
 }
 
 
@@ -1310,9 +1368,9 @@ void CCPPUnitSchedule::FinishReplayTurn(SCPP65CompiledUnit* psUnit)
 //////////////////////////////////////////////////////////////////////////
 //
 // Keeps the units for the next build: writes the objects that are new to
-// the program, several at once, then the index of them all; and those
-// compiled to their libraries' folders (WriteObjectJob).  What can't be
-// written is only a slower build.
+// the program and weren't yet (PutObject), several at once, then the index
+// of them all; and those compiled to their libraries' folders
+// (WriteObjectJob).  What can't be written is only a slower build.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::WriteStored(CArrayCPP65CompiledUnits* papsUnits, CJobs* pcJobs, size uiMaxCompiling)
@@ -1321,7 +1379,6 @@ void CCPPUnitSchedule::WriteStored(CArrayCPP65CompiledUnits* papsUnits, CJobs* p
 	CCPPLibraryUnits*	pcLast;
 	size				ui;
 
-	mcStored.MakeDirectory();
 	pcLast = NULL;
 	for (ui = 0; ui < papsUnits->NumElements(); ui++)
 	{
@@ -1363,7 +1420,7 @@ void CCPPUnitSchedule::WriteStored(CArrayCPP65CompiledUnits* papsUnits, CJobs* p
 
 //////////////////////////////////////////////////////////////////////////
 //
-// A job: writes the unit's object for the next build, and if it was compiled
+// A job: writes the unit's object for the next build if it isn't written yet, and if it was compiled
 // in this one, the unit for the other programs that have its library.  One
 // whose object can't be written isn't kept.
 //
@@ -1372,14 +1429,13 @@ void CCPPUnitSchedule::WriteObjectJob(void* pvUnit)
 {
 	SCPP65CompiledUnit*	psUnit;
 	CCPPUnitSchedule*	pcSchedule;
-	CArrayUint8			acObject;
+	CChars				szObject;
 	CChars				szListing;
 	bool				bListing;
 
 	psUnit = (SCPP65CompiledUnit*)pvUnit;
 	pcSchedule = psUnit->pcSchedule;
-	acObject.Init();
-	if (!psUnit->pcObject->WriteBytes(&acObject) || !pcSchedule->mcStored.WriteObject(psUnit->psStored, &acObject))
+	if (!psUnit->bObjectWritten && !pcSchedule->WriteObject(psUnit))
 	{
 		ForgetStored(&psUnit->psStored);
 	}
@@ -1391,10 +1447,12 @@ void CCPPUnitSchedule::WriteObjectJob(void* pvUnit)
 		{
 			pcSchedule->mpcBuild->ListingName(psUnit->pcFile->ShortName(), &szListing);
 		}
-		psUnit->pcLibraryUnits->Write(psUnit->psStored, &acObject, bListing ? szListing.Text() : NULL);
+		szObject.Init();
+		pcSchedule->mcStored.ObjectPath(psUnit->psStored, &szObject);
+		psUnit->pcLibraryUnits->Write(psUnit->psStored, szObject.Text(), bListing ? szListing.Text() : NULL);
+		szObject.Kill();
 		szListing.Kill();
 	}
-	acObject.Kill();
 	pcSchedule->UnitFinished();
 }
 

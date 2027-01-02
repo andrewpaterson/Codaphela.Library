@@ -26,7 +26,7 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 //An assembled unit: what a toolchain's assembler writes (CAsmAssembler::AssembleObject) and its linker reads
 //(CAsmLinker::AddObject).  Its sections, symbols and format are the toolchain's (Assembler65Lib's CAsm65Object is the
 //65's); the compiler only names one, empties it to assemble its unit again, asks whether it defines a symbol, and keeps
-//its bytes for the next build.  A library makes the objects it holds (CAsmLibrary::AddObject).
+//its bytes for the next build, in a file it is then linked from.  A library makes the objects it holds (CAsmLibrary::AddObject).
 class CAsmObject
 {
 public:
@@ -38,6 +38,7 @@ public:
 
 	virtual bool		WriteBytes(CArrayUint8* pacDest) =0;			//The object as the toolchain writes one to a file, in place of pacDest's...
 	virtual bool		ReadBytes(void* pvBytes, size uiLength) =0;		//...and read back, into one that is empty (Init).
+	virtual bool		UseFile(const char* szFilename) =0;				//The object is the one in the file, which the linker reads what it needs of.  False if it isn't one: then it is empty.
 };
 
 #endif // __ASM_OBJECT_H__

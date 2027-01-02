@@ -389,6 +389,7 @@ void CCPPUnitCompiler::Finish(bool bGenerated)
 	mpsUnit->uiCompiled++;
 	mpsUnit->bHasObject = true;
 	mpsUnit->bNewObject = true;
+	mpcSchedule->PutObject(mpsUnit);
 	End(true);
 }
 

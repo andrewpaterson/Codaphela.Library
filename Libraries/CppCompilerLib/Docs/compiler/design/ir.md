@@ -344,7 +344,13 @@ would be compiled to the same code:
   does its work again if there are more.  A complete build and one that reuses units then always agree.
 - **When the folder is used at all.**  Its index is read only if it is whole and was made by the same compiler with the
   same profile.  The index has a hash of every object's file and the size and time of every listing, so what an
-  interrupted build or anything else left there isn't used.  Only a build that succeeds writes it, the objects first.
+  interrupted build or anything else left there isn't used.  Only a build that succeeds writes it.
+- **When an object is written.**  As soon as its unit is compiled ([`CCPPUnitSchedule::PutObject`]), so that it needn't
+  stay in memory: the linker reads what it needs of it from the file
+  ([Objects in files](assembler.md#objects-in-files)).  The file takes the place of the last build's, so a build that
+  fails can leave units to be compiled again that could have been used, unless their library's folder has them.  A
+  unit that may yet be compiled a second time doesn't write its first object over the last build's second, which it
+  may still use.
 
 **Between programs** ([`CCPPLibraryUnits`]): a library's units are kept in a folder beside the library too, so the first
 build of a program takes them from another program's.

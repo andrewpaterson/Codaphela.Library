@@ -119,6 +119,7 @@ struct SCPP65CompiledUnit
 	size				uiCompiled;		//How many times it was compiled, not taken from either.
 	bool				bHasObject;		//Its object is there, compiled or read: one to be compiled again isn't read.
 	bool				bNewObject;		//It isn't the one the program's last build kept.
+	bool				bObjectWritten;	//It is in its file in the program's folder, where it is linked from (PutObject).
 };
 
 
@@ -254,6 +255,8 @@ protected:
 	void					CompileStoredAgain(SCPP65CompiledUnit* psUnit, bool bNext);
 	void					ReplayAgain(SCPP65CompiledUnit* psUnit);
 	static void				ClearObject(SCPP65CompiledUnit* psUnit);
+	void					PutObject(SCPP65CompiledUnit* psUnit);
+	bool					WriteObject(SCPP65CompiledUnit* psUnit);
 	bool					IsListingAsStored(SCPP65CompiledUnit* psUnit);
 	void					ReadListingStamp(SCPP65CompiledUnit* psUnit, SFileStamp* psDest);
 	void					DeleteListing(SCPP65CompiledUnit* psUnit);

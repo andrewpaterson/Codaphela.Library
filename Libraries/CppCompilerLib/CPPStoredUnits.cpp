@@ -361,13 +361,23 @@ void CCPPStoredUnits::IndexPath(CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// psUnit's object into pcObject, which is empty.  False if its file isn't the
-// one the index was written with.
+// pcObject, which is empty, is psUnit's, in its file.  False if that isn't
+// the one psUnit was written with.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPStoredUnits::ReadObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject)
+bool CCPPStoredUnits::UseObject(SCPPStoredUnit* psUnit, CAsmObject* pcObject)
 {
-	return mcFiles.ReadObject(psUnit->szName.Text(), psUnit->ulliObject, pcObject);
+	return mcFiles.ReadObject(psUnit->szName.Text(), psUnit->ulliObject, pcObject, true);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPStoredUnits::ObjectPath(SCPPStoredUnit* psUnit, CChars* pszDest)
+{
+	mcFiles.GetPath(psUnit->szName.Text(), CPP_UNIT_FILES_OBJECT, pszDest);
 }
 
 
