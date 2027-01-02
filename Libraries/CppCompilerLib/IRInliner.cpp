@@ -384,9 +384,10 @@ size CIRInliner::NumComparedConstants(CIRFunction* pcCallee, CIRBlock* pcCallBlo
 //
 // The function psInstruction calls when it is a direct call (a callee of
 // this module or an import, mpcCalleeModule set for an import), else NULL.
+// bMissing is Callee's.
 //
 //////////////////////////////////////////////////////////////////////////
-CIRFunction* CIRInliner::DirectCallee(SIRInstruction* psInstruction)
+CIRFunction* CIRInliner::DirectCallee(SIRInstruction* psInstruction, bool bMissing)
 {
 	CIRFunction*	pcCallee;
 
@@ -394,7 +395,7 @@ CIRFunction* CIRInliner::DirectCallee(SIRInstruction* psInstruction)
 	{
 		return NULL;
 	}
-	pcCallee = Callee(psInstruction->asArguments[0], true);
+	pcCallee = Callee(psInstruction->asArguments[0], bMissing);
 	mpcCalleeModule = (pcCallee && (pcCallee != mpcModule->FindFunction(psInstruction->asArguments[0].Index()))) ? mpcImports->GetModule() : NULL;
 	return pcCallee;
 }
@@ -837,7 +838,6 @@ bool CIRInliner::HasLoopCandidate(void)
 	size			uiBlock;
 	size			uiInstruction;
 	CIRBlock*		pcBlock;
-	SIRInstruction*	psInstruction;
 	CIRFunction*	pcCallee;
 
 	for (uiBlock = 0; uiBlock < mpcCaller->NumBlocks(); uiBlock++)
@@ -845,14 +845,10 @@ bool CIRInliner::HasLoopCandidate(void)
 		pcBlock = mpcCaller->GetBlock(uiBlock);
 		for (uiInstruction = 0; uiInstruction < pcBlock->masInstructions.NumElements(); uiInstruction++)
 		{
-			psInstruction = pcBlock->masInstructions.Get(uiInstruction);
-			if ((psInstruction->uiOpcode == IRO_Call) && psInstruction->asArguments[0].IsSymbol())
+			pcCallee = DirectCallee(pcBlock->masInstructions.Get(uiInstruction), false);
+			if (CanInline(pcCallee, true, pcBlock, uiInstruction) && !CanInline(pcCallee, false, pcBlock, uiInstruction))
 			{
-				pcCallee = Callee(psInstruction->asArguments[0], false);
-				if (CanInline(pcCallee, true, pcBlock, uiInstruction) && !CanInline(pcCallee, false, pcBlock, uiInstruction))
-				{
-					return true;
-				}
+				return true;
 			}
 		}
 	}

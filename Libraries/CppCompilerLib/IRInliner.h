@@ -162,7 +162,7 @@ protected:
 	size			NumCallsOf(SIRReference sSymbol);
 	bool			HasLoopCandidate(void);
 	bool			InlineHottest(void);
-	CIRFunction*	DirectCallee(SIRInstruction* psInstruction);
+	CIRFunction*	DirectCallee(SIRInstruction* psInstruction, bool bMissing = true);
 	bool			InlineAt(size uiBlock, size uiInstruction, CIRFunction* pcCallee);
 	size			HotLimit(uint64 ulliCount);
 	SIRReference	CopyValue(SIRReference sValue) override;
