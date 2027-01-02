@@ -25,12 +25,15 @@ along with Codaphela WinWaveoutLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "WindowLib/NativeSoundMixer.h"
 
 
-#define WIN_WAVEOUT_BUFFERS				32
-#define WIN_WAVEOUT_BUFFERS_A_SECOND	32		//A buffer holds at most 1/32 of a second, so they all hold a second.
+#define WIN_WAVEOUT_BUFFERS				128
+#define WIN_WAVEOUT_BUFFERS_A_SECOND	200		//A buffer holds at most 5ms, so they all hold 640ms.
+#define WIN_WAVEOUT_TIMER_MS			1		//How finely Windows times a sleep while the output is open.
 
 
 //The wave mapper's output.  Each Write is queued in as many buffers as it needs: frames that find no free buffer are
-//dropped.  The frames queued are those in the buffers not yet played.
+//dropped.  The frames queued are those in the buffers not yet played.  The one being played counts as full until it
+//ends, so the buffers are short: with long ones a mixer a short lead ahead would think it had more left than it has.
+//For the same reason Windows' timer, which wakes a sleeping thread only every 15ms or so, is made finer while it's open.
 class CWinWaveoutSoundMixer : public CNativeSoundMixer
 {
 CONSTRUCTABLE(CWinWaveoutSoundMixer);

@@ -84,6 +84,7 @@ bool CWinWaveoutSoundMixer::Open(uint32 uiSampleRate)
 		return false;
 	}
 
+	timeBeginPeriod(WIN_WAVEOUT_TIMER_MS);
 	muiBufferFrames = uiSampleRate / WIN_WAVEOUT_BUFFERS_A_SECOND;
 	if (muiBufferFrames < 64)
 	{
@@ -116,6 +117,7 @@ void CWinWaveoutSoundMixer::Close(void)
 			}
 		}
 		waveOutClose(mhWaveOut);
+		timeEndPeriod(WIN_WAVEOUT_TIMER_MS);
 		mhWaveOut = NULL;
 	}
 	free(mpaiData);
@@ -162,13 +164,15 @@ lsize CWinWaveoutSoundMixer::NumQueuedFrames(void)
 //
 // The frames go into the buffers after the last written, each as full as
 // it can be.  A buffer is prepared again for each write as its length
-// changes.
+// changes.  If the output is lost it's closed, and the mixer goes by the
+// clock.
 //
 //////////////////////////////////////////////////////////////////////////
 void CWinWaveoutSoundMixer::Write(int16* paiFrames, lsize uiFrames)
 {
 	WAVEHDR*	psHeader;
 	lsize		uiCopy;
+	MMRESULT	eResult;
 
 	if (mhWaveOut == NULL)
 	{
@@ -195,7 +199,14 @@ void CWinWaveoutSoundMixer::Write(int16* paiFrames, lsize uiFrames)
 		psHeader->dwBufferLength = (DWORD)(uiCopy * 4);
 		memcpy(psHeader->lpData, paiFrames, (size_t)(uiCopy * 4));
 		waveOutPrepareHeader(mhWaveOut, psHeader, sizeof(WAVEHDR));
-		waveOutWrite(mhWaveOut, psHeader, sizeof(WAVEHDR));
+		eResult = waveOutWrite(mhWaveOut, psHeader, sizeof(WAVEHDR));
+		if (eResult != MMSYSERR_NOERROR)
+		{
+			gcLogger.Error2(__METHOD__, " Could not write to the wave output: it's closed.", NULL);
+			muiDroppedFrames += uiFrames;
+			Close();
+			return;
+		}
 
 		paiFrames += uiCopy * 2;
 		uiFrames -= uiCopy;
