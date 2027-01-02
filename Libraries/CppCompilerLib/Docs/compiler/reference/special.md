@@ -625,6 +625,15 @@ constructors takes (`#!case SpecialUncalledListNoConstructorRefused`) or that on
 (`#!case SpecialUncalledListPrivateBaseRefused`).  A virtual base, an array, a reference, a bit-field and
 a pack of bases are taken (`#!case SpecialUncalledListTakes`).
 
+Each part that the constructor doesn't name is asked for too, called or not ([class.base.init] p8,
+[`CCPPBinder::MakesPart`]).  `Y() { }` is refused where a member has only an `X(int)`
+(`#!case SpecialUncalledLeftOutMemberRefused`, `#!case SpecialUncalledLeftOutOutsideRefused`) or a
+private default constructor (`#!case SpecialUncalledLeftOutPrivateRefused`), and so for an array's
+elements (`#!case SpecialUncalledLeftOutArrayRefused`), a base
+(`#!case SpecialUncalledLeftOutBaseRefused`) and a virtual base of a base
+(`#!case SpecialUncalledLeftOutVirtualBaseRefused`).  A constructor that is only declared, and a class
+template's that isn't used, aren't asked (`#!case SpecialUncalledLeftOutTaken`).
+
 Calling a member function, or using `typeid` or `dynamic_cast` on the object, in an initialiser
 before the bases are all made is undefined ([class.base.init] p14).
 
@@ -1106,8 +1115,6 @@ The compiler differs from C++14 in this clause in these places, each said in its
     ([Classes](classes.md#members-with-constructors)).
   - an object that is made and destroyed without a name, a temporary, an argument or what a function
     returns, of a class whose destructor is private or deleted (tried);
-  - a constructor that nothing calls and that gives nothing to a member or a base that can't be made
-    so ([class.base.init] p8; tried); one that is called is refused;
   - a class's deleted `operator delete` used by `delete`, and a virtual destructor of a class that
     can't reach its base's (tried);
   - a deleted virtual function overriding one that isn't, and the other way about (tried);

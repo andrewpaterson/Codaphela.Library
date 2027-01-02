@@ -1,5 +1,5 @@
-Status: in progress 2027-01-02 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B188, B190, B191, B194, B198, B201, B203, C1-C3, D1 (freestanding headers) and E done; B189, B192, B193, B195 to B197, B199, B200 and B202, planned; B204 to B216 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
-Next: B189, B192, B193, B195 to B197, B199, B200 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
+Status: in progress 2027-01-02 — A (clauses 2-16 swept and fixed), B2-B162, B163 to B188, B190, B191, B194, B198, B200, B201, B203, C1-C3, D1 (freestanding headers) and E done; B189, B192, B193, B195 to B197, B199 and B202, planned; B204 to B216 wait for my word; B1 and D2 won't do; kept as the record the code cites by item, and where a gap found later is added
+Next: B189, B192, B193, B195 to B197, B199 and B202, being built: the wrong results first, then the valid code refused, then the wrong code accepted
 
 C++14 compliance: where it stands and what is left
 ===================================================
@@ -3046,11 +3046,14 @@ B. Gaps that are known.  Each was probed against g++; none is common.
       function is: the checker refuses it and a build doesn't ([class.copy] 32, [class.access] 4).
         a. The IR front end asks CCPPBinder::ReachesCopier where a return copies.
         b. As B66's c, and the solutions' run below.
-  200. Planned (found 2026-12-27 building B175, and older than it): wrong code accepted.  A constructor that
-      nothing calls and that gives nothing to a member or a base that can't be made so: struct X { X(int); }; struct Y { X
-      x; Y() { } }; and one whose constructor is private ([class.base.init] 8).  One that is called is refused.
+  200. Built 2027-01-02 (found 2026-12-27 building B175, and older than it): wrong code accepted.  A constructor that
+      nothing calls and that gives nothing to a member or a base that can't be made so: struct X { X(int); }; struct Y
+      { X x; Y() { } }; and one whose constructor is private ([class.base.init] 8).  One that is called is refused.
         a. CCPPFunctionDeclarer::CheckMemberInitialisers asks CCPPBinder::MakesPart of each part that isn't named.
         b. As B66's c, and the solutions' run below.
+      Built: CCPPFunctionDeclarer::CheckMemberInitialisers asks CCPPBinder::MakesPart of each base, virtual base and
+      member that the initialisers don't name (MakesUnnamed, NamesBase, NamesField), of an instance's when it is made.
+      Seven cases in Clause12u.txt.
   201. Built 2026-12-27 (found 2026-12-27 building B177, and older than it): valid code refused.  A member of a class
       template whose type is named through the class itself: template<class T> struct C { struct In { int v; }; C::In
       k; };, and C<T>::In k;, an enum's C::E k;, typename C::type k; of a base D<T>'s, and the same in a partial
