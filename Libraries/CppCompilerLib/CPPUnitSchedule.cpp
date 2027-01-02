@@ -471,7 +471,7 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 		}
 		psUnit = NewMalloc<SCPP65CompiledUnit>();
 		StartUnit(psUnit, pcFile, uiTurn, mpcSpillStore != &mcIndexTreeSpillStore);
-		psUnit->bOwnListing = !cSameListings.HasKey(pcFile->ShortName());
+		psUnit->bOwnListing = !cSameListings.HasKey(psUnit->szListing.Text());
 		psUnit->pcLibraryUnits = (KeepsUnits() && psUnit->bOwnListing) ? FindLibraryUnits(pcFile->GetLibrary()) : NULL;
 		uiTurn++;
 		apsUnits.Add(psUnit);
@@ -553,6 +553,7 @@ bool CCPPUnitSchedule::CompileUnits(size uiUnits)
 		psUnit->aszTested.Kill();
 		psUnit->aszMissing.Kill();
 		psUnit->szWarnings.Kill();
+		psUnit->szListing.Kill();
 		psUnit->szErrors.Kill();
 		ForgetStored(&psUnit->psLibrary);
 		ForgetStored(&psUnit->psBefore);
@@ -631,6 +632,11 @@ void CCPPUnitSchedule::StartUnit(SCPP65CompiledUnit* psUnit, CTranslationUnit* p
 	psUnit->pcCompiler = NULL;
 	psUnit->eStage = CPP65US_Generating;
 	psUnit->pcLibraryUnits = NULL;
+	psUnit->szListing.Init();
+	if (mpcBuild->HasListingDirectory())
+	{
+		mpcBuild->GetListingPath(pcFile, &psUnit->szListing);
+	}
 	psUnit->bOwnListing = true;
 	psUnit->psStored = NULL;
 	psUnit->psBefore = NULL;
@@ -675,8 +681,8 @@ bool CCPPUnitSchedule::ReusesUnits(void)
 //////////////////////////////////////////////////////////////////////////
 //
 // Before the units are compiled, those the last build kept read: deletes
-// the files in the listings' directory but for the listings of the
-// project's units that were kept.
+// the listings in the listings' directory and its folders but for those of
+// the project's units that were kept.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::DeleteOtherListings(void)
@@ -686,6 +692,8 @@ void CCPPUnitSchedule::DeleteOtherListings(void)
 	CHashSetString<>	cKept;
 	CChars				szName;
 	CFileUtil			cFileUtil;
+	CArrayChars			aszFiles;
+	size				ui;
 
 	if (!mpcBuild->HasListingDirectory())
 	{
@@ -699,13 +707,22 @@ void CCPPUnitSchedule::DeleteOtherListings(void)
 		if (mcStored.Has(szName.Text()))
 		{
 			szName.Clear();
-			mpcBuild->ListingName(pcFile->ShortName(), &szName);
-			cFileUtil.RemovePath(&szName);
+			mpcBuild->GetListingPath(pcFile, &szName);
+			cFileUtil.FullPath(&szName);	//As they are found.
 			cKept.FindOrAddIndex(szName.Text());
 		}
 		szName.Kill();
 	}
-	CCPPUnitFiles::DeleteOthers(mpcBuild->GetListingDirectory(), &cKept);
+	aszFiles.Init();
+	cFileUtil.FindFilesWithExtension(mpcBuild->GetListingDirectory(), CPP_LISTING_EXTENSION, &aszFiles, true);
+	for (ui = 0; ui < aszFiles.NumElements(); ui++)
+	{
+		if (!cKept.HasKey(aszFiles.GetText(ui)))
+		{
+			cFileUtil.Delete(aszFiles.GetText(ui));
+		}
+	}
+	aszFiles.Kill();
 	cKept.Kill();
 }
 
@@ -725,27 +742,34 @@ void CCPPUnitSchedule::UnitName(CTranslationUnit* pcFile, CChars* pszDest)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// The names two or more of the project's units have, without their
-// directories: such units write the same listing, the last over the
-// others'.
+// The listings that two or more of the project's units write, the last over
+// the others': X.c's and X.cpp's (CCPPBuild::GetListingPath).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::FindSameListings(CHashSetString<>* pcSame)
 {
 	CTranslationUnit*	pcFile;
 	SProcessIter		sIter;
-	CHashSetString<>	cNames;
+	CHashSetString<>	cPaths;
+	CChars				szPath;
 
-	cNames.Init();
+	if (!mpcBuild->HasListingDirectory())
+	{
+		return;
+	}
+	cPaths.Init();
 	for (pcFile = mpcProject->Start(&sIter, (char*)mpcBuild->GetTarget()->GetConfigurationName()); pcFile; pcFile = mpcProject->Iterate(&sIter))
 	{
-		if (cNames.HasKey(pcFile->ShortName()))
+		szPath.Init();
+		mpcBuild->GetListingPath(pcFile, &szPath);
+		if (cPaths.HasKey(szPath.Text()))
 		{
-			pcSame->FindOrAddIndex(pcFile->ShortName());
+			pcSame->FindOrAddIndex(szPath.Text());
 		}
-		cNames.FindOrAddIndex(pcFile->ShortName());
+		cPaths.FindOrAddIndex(szPath.Text());
+		szPath.Kill();
 	}
-	cNames.Kill();
+	cPaths.Kill();
 }
 
 
@@ -1005,9 +1029,6 @@ SCPPStoredCompile* CCPPUnitSchedule::ReadStoredCompile(SCPP65CompiledUnit* psUni
 //////////////////////////////////////////////////////////////////////////
 bool CCPPUnitSchedule::ReadKept(SCPP65CompiledUnit* psUnit, SCPPStoredUnit* psKept)
 {
-	CChars	szListing;
-	bool	bResult;
-
 	ClearObject(psUnit);
 	if (psUnit->eKept == CPP65UK_Program)
 	{
@@ -1017,16 +1038,12 @@ bool CCPPUnitSchedule::ReadKept(SCPP65CompiledUnit* psUnit, SCPPStoredUnit* psKe
 	{
 		return false;
 	}
-	bResult = true;
-	if (mpcBuild->HasListingDirectory())
+	if (psUnit->szListing.Empty())
 	{
-		DeleteListing(psUnit);
-		szListing.Init();
-		mpcBuild->ListingName(psUnit->pcFile->ShortName(), &szListing);
-		bResult = psUnit->pcLibraryUnits->ReadListing(psKept, szListing.Text());
-		szListing.Kill();
+		return true;
 	}
-	return bResult;
+	DeleteListing(psUnit);
+	return psUnit->pcLibraryUnits->ReadListing(psKept, psUnit->szListing.Text());
 }
 
 
@@ -1201,15 +1218,10 @@ bool CCPPUnitSchedule::IsListingAsStored(SCPP65CompiledUnit* psUnit)
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitSchedule::ReadListingStamp(SCPP65CompiledUnit* psUnit, SFileStamp* psDest)
 {
-	CChars	szPath;
-
 	psDest->Init();
-	if (mpcBuild->HasListingDirectory())
+	if (!psUnit->szListing.Empty())
 	{
-		szPath.Init();
-		mpcBuild->ListingName(psUnit->pcFile->ShortName(), &szPath);
-		ReadFileStamp(szPath.Text(), psDest);
-		szPath.Kill();
+		ReadFileStamp(psUnit->szListing.Text(), psDest);
 	}
 }
 
@@ -1223,19 +1235,11 @@ void CCPPUnitSchedule::ReadListingStamp(SCPP65CompiledUnit* psUnit, SFileStamp* 
 void CCPPUnitSchedule::DeleteListing(SCPP65CompiledUnit* psUnit)
 {
 	CFileUtil	cFileUtil;
-	CChars		szPath;
 
-	if (!ReusesUnits() || !mpcBuild->HasListingDirectory() || !psUnit->bOwnListing)
+	if (ReusesUnits() && !psUnit->szListing.Empty() && psUnit->bOwnListing && cFileUtil.Exists(psUnit->szListing.Text()))
 	{
-		return;
+		cFileUtil.Delete(psUnit->szListing.Text());
 	}
-	szPath.Init();
-	mpcBuild->ListingName(psUnit->pcFile->ShortName(), &szPath);
-	if (cFileUtil.Exists(szPath.Text()))
-	{
-		cFileUtil.Delete(szPath.Text());
-	}
-	szPath.Kill();
 }
 
 
@@ -1430,8 +1434,6 @@ void CCPPUnitSchedule::WriteObjectJob(void* pvUnit)
 	SCPP65CompiledUnit*	psUnit;
 	CCPPUnitSchedule*	pcSchedule;
 	CChars				szObject;
-	CChars				szListing;
-	bool				bListing;
 
 	psUnit = (SCPP65CompiledUnit*)pvUnit;
 	pcSchedule = psUnit->pcSchedule;
@@ -1441,17 +1443,10 @@ void CCPPUnitSchedule::WriteObjectJob(void* pvUnit)
 	}
 	else if (psUnit->pcLibraryUnits && (psUnit->uiCompiled != 0))
 	{
-		szListing.Init();
-		bListing = pcSchedule->mpcBuild->HasListingDirectory();
-		if (bListing)
-		{
-			pcSchedule->mpcBuild->ListingName(psUnit->pcFile->ShortName(), &szListing);
-		}
 		szObject.Init();
 		pcSchedule->mcStored.ObjectPath(psUnit->psStored, &szObject);
-		psUnit->pcLibraryUnits->Write(psUnit->psStored, szObject.Text(), bListing ? szListing.Text() : NULL);
+		psUnit->pcLibraryUnits->Write(psUnit->psStored, szObject.Text(), psUnit->szListing.Empty() ? NULL : psUnit->szListing.Text());
 		szObject.Kill();
-		szListing.Kill();
 	}
 	pcSchedule->UnitFinished();
 }

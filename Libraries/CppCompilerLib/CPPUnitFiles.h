@@ -55,7 +55,6 @@ public:
 	static void*	ReadHashed(const char* szPath, uint64 ulliHash, size* puiLength);
 	static bool	Write(const char* szPath, void* pvBytes, size uiLength);
 	static bool	ReadChecked(const char* szPath, CArrayUint8* pacDest);
-	static void	DeleteOthers(const char* szDirectory, CHashSetString<>* pcKept);
 };
 
 

@@ -720,18 +720,15 @@ bool CCPPProgramLinker::AddObject(const char* szName, CAsmSource* pcSource, bool
 
 //////////////////////////////////////////////////////////////////////////
 //
-// szDirectory is the directory .inchex file names are relative to (an
-// assembly unit's own).  The errors go to pszErrors.  szSourceFile, the
-// assembly's own file, makes its lines that write bytes source lines.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPProgramLinker::Assemble(CAsmObject* pcObject, const char* szAssembly, const char* szDirectory, const char* szSourceFile)
+bool CCPPProgramLinker::Assemble(CAsmObject* pcObject, const char* szAssembly)
 {
 	CAsmTextSource	cSource;
-	bool				bResult;
+	bool			bResult;
 
 	cSource.Init(szAssembly);
-	bResult = Assemble(pcObject, &cSource, szDirectory, mpszErrors, szSourceFile);
+	bResult = Assemble(pcObject, &cSource, NULL, mpszErrors);
 	cSource.Kill();
 	return bResult;
 }
@@ -739,7 +736,10 @@ bool CCPPProgramLinker::Assemble(CAsmObject* pcObject, const char* szAssembly, c
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Assembles pcSource into pcObject with the target's assembler.
+// Assembles pcSource into pcObject with the target's assembler.  szDirectory is
+// the directory .include and .inchex file names are relative to (an assembly
+// unit's own).  The errors go to pszErrors.  szSourceFile, the assembly's own
+// file, makes its lines that write bytes source lines.
 //
 //////////////////////////////////////////////////////////////////////////
 bool CCPPProgramLinker::Assemble(CAsmObject* pcObject, CAsmSource* pcSource, const char* szDirectory, CChars* pszErrors, const char* szSourceFile)

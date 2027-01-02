@@ -142,11 +142,26 @@ bool CCPPUnitFiles::WriteObject(const char* szUnit, CArrayUint8* pacBytes, uint6
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Deletes the folder's files, not those in folders in it, whose names aren't in
+// pcKept.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitFiles::DeleteOthers(CHashSetString<>* pcKept)
 {
-	DeleteOthers(mszDirectory.Text(), pcKept);
+	CFileUtil	cFileUtil;
+	CArrayChars	aszFiles;
+	size		ui;
+
+	aszFiles.Init();
+	cFileUtil.FindAllFiles(mszDirectory.Text(), &aszFiles);
+	for (ui = 0; ui < aszFiles.NumElements(); ui++)
+	{
+		if (!pcKept->HasKey(FindPathFileName(aszFiles.GetText(ui))))
+		{
+			cFileUtil.Delete(aszFiles.GetText(ui));
+		}
+	}
+	aszFiles.Kill();
 }
 
 
@@ -225,31 +240,6 @@ bool CCPPUnitFiles::ReadChecked(const char* szPath, CArrayUint8* pacDest)
 	}
 	cFile.Kill();
 	return bResult;
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-// Deletes the files in szDirectory, not those in folders in it, whose names
-// aren't in pcKept.
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPUnitFiles::DeleteOthers(const char* szDirectory, CHashSetString<>* pcKept)
-{
-	CFileUtil	cFileUtil;
-	CArrayChars	aszFiles;
-	size		ui;
-
-	aszFiles.Init();
-	cFileUtil.FindAllFiles(szDirectory, &aszFiles);
-	for (ui = 0; ui < aszFiles.NumElements(); ui++)
-	{
-		if (!pcKept->HasKey(FindPathFileName(aszFiles.GetText(ui))))
-		{
-			cFileUtil.Delete(aszFiles.GetText(ui));
-		}
-	}
-	aszFiles.Kill();
 }
 
 

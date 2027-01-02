@@ -1,6 +1,6 @@
-Status: in progress 2027-01-02 — steps 1 to 4 built, the faster compiler, and step 5, linking from files; 6 to 8, less memory, not started
-Next: step 6, assembly files
-Waiting on the user: a go for step 6
+Status: in progress 2027-01-02 — steps 1 to 4 built, the faster compiler, and steps 5 and 6, linking from files and assembly files; 7 and 8, separate programs and the HCP65, not started
+Next: step 7, separate programs
+Waiting on the user: a go for step 7
 
 Assembly and object files for the compiler
 ==========================================
@@ -103,8 +103,20 @@ B. Less memory, for the HCP65; no faster on the PC
      What is left in memory is mostly the program itself and its debug info, which are made whole before they are
      written, and the names of the objects linked, for the map.  Objects from assembly, and every object of a build
      with no units directory, are still in memory.
-  6. Assembly files.  Give each library its own folder, so two units of one name can't clash, and add a CAsmSource that
-     reads a file a line at a time.
+  6. Assembly files.  Built 2027-01-02.
+     Each library's listings are in a folder with its name, at the unit's path in the library (CCPPBuild::
+     GetListingPath), so two units of one name have two files: TestBaseLibHCP65's two TestFiles.cpp wrote one over the
+     other before.  CAsmFileSource reads an assembly file a line at a time, with a 4KB block of it in memory: the .asm
+     units and the files they include are read with it.  A source that can't be read whole is an error
+     (CAsmSource::IsWhole).
+
+     A listing is the text its unit was assembled from: every one of modplay's (846) and drgview's (1,079), assembled
+     from its file, gives the object the build made, byte for byte.  Assembling them all one after another, 64 bit,
+     takes at most 47 MB.  Eight programs, their maps and their listings are the same as from step 5's compiler, and
+     modplay takes as long to build, 22 to 25 s.
+
+     hcp65build still assembles a unit from the compiler's spill store, and a build without listings writes no
+     assembly files.  Step 7's assembler will read them from the files.
   7. Separate programs.  Compile, assemble and link as three programs, on the PC first.
   8. On the HCP65.  Run the assembler on the emulator with one real unit, then the linker.
 

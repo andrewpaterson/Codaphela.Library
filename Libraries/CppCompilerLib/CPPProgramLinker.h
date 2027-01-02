@@ -114,7 +114,7 @@ public:
 	CAsmObject*			AddUnitObject(CTranslationUnit* pcFile);
 	void				AddCompiled(CAsmObject* pcObject, CArrayChars* paszTested);
 	CArrayChars*		GetTested(void);
-	bool				Assemble(CAsmObject* pcObject, const char* szAssembly, const char* szDirectory = NULL, const char* szSourceFile = NULL);
+	bool				Assemble(CAsmObject* pcObject, const char* szAssembly);
 	bool				Assemble(CAsmObject* pcObject, CAsmSource* pcSource, const char* szDirectory, CChars* pszErrors, const char* szSourceFile = NULL);
 	void				ResetLinker(void);
 	bool				AddLinkWithObject(const char* szName, const char* szAssembly);

@@ -137,13 +137,14 @@ Each back end turns IR into assembly text:
 Both back ends then tidy their assembly: [Peephole Passes](peephole.md) describes each pass.
 
 The assembly goes straight to the processor's assembler in memory.  With a listing directory set,
-it is also written out as a `.lst` file with each C++ line as a comment.
+it is also written out as a `.lst` file with each C++ line as a comment, in a folder with the unit's
+library's name.
 
 ## Building a program
 
 <!-- tests TestCPP65JobsProject TestCPP65JobsBaseLib TestCPP65JobsUnitReports TestCPP65JobsFullPathSources
 TestCPP65JobsNoTarget TestCPP65JobsAgainDefaultArguments TestCPP65JobsUnitsDirectory
-TestCPP65JobsLibraryDirectory TestCPP65JobsLinkFromFiles -->
+TestCPP65JobsLibraryDirectory TestCPP65JobsLinkFromFiles TestCPP65JobsSameNames -->
 
 A program compiled a unit at a time and one compiled by four threads are the same: the same map,
 errors, warnings and bytes, on both processors (`#!case TestCPP65JobsProject`,
@@ -164,7 +165,8 @@ A library's units can be kept for every program that has it ([`CCPP65Builder::Se
 program's first build takes those another program's build left, and is the same as if it had compiled them
 (`#!case TestCPP65JobsLibraryDirectory`).  The objects are linked from the directory's files, which takes
 less memory than holding them all, and may be linked again with another source
-(`#!case TestCPP65JobsLinkFromFiles`).
+(`#!case TestCPP65JobsLinkFromFiles`).  Two libraries' units of one name, and two in one library's folders, are
+kept apart, their listings too (`#!case TestCPP65JobsSameNames`).
 
 Asked for, the builder reports each unit once as it finishes, by name, and again if it is compiled
 again (`#!case TestCPP65JobsUnitReports`).  A project's sources may be named relative to its

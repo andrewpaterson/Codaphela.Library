@@ -109,7 +109,8 @@ struct SCPP65CompiledUnit
 	CCPPUnitCompiler*	pcCompiler;		//While it is being compiled.
 	ECPP65UnitStage		eStage;			//While it waits for its turn.
 	CCPPLibraryUnits*	pcLibraryUnits;	//Its library's units, if they are kept (SetLibraryDirectory); NULL if not.
-	bool				bOwnListing;	//No other unit's listing has the same name.
+	CChars				szListing;		//Where its listing is written (CCPPBuild::GetListingPath), empty if none are.
+	bool				bOwnListing;	//No other unit's is written there.
 	SCPPStoredUnit*		psStored;		//With SetUnitsDirectory, what compiling it gave, for the next build...
 	SCPPStoredUnit*		psBefore;		//...and what the program's last build kept of it, NULL for nothing...
 	SCPPStoredUnit*		psLibrary;		//...and what its library has, once that is looked for.  What is used of either is moved to psStored.

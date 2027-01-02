@@ -25,6 +25,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "BaseLib/MemoryFile.h"
 #include "BaseLib/TextFile.h"
 #include "Library.h"
+#include "CPPBuild.h"
 #include "CPPStoredUnits.h"
 #include "CPPLibraryUnits.h"
 
@@ -237,7 +238,7 @@ bool CCPPLibraryUnits::ReadListing(SCPPStoredUnit* psUnit, const char* szListing
 	mcFiles.GetPath(psUnit->szName.Text(), CPP_LIBRARY_UNITS_LISTING, &szPath);
 	pvBytes = CCPPUnitFiles::ReadHashed(szPath.Text(), psUnit->ulliListing, &uiLength);
 	szPath.Kill();
-	bResult = pvBytes && CCPPUnitFiles::Write(szListing, pvBytes, uiLength);
+	bResult = pvBytes && CCPPBuild::MakeListingDirectory(szListing) && CCPPUnitFiles::Write(szListing, pvBytes, uiLength);
 	SafeFree(pvBytes);
 	return bResult;
 }

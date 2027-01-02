@@ -365,7 +365,8 @@ build of a program takes them from another program's.
   both, the record written last.  Files two builds wrote over each other don't have those hashes, and the unit is
   compiled.
 - **What isn't kept there.**  The units of a program built with a profile aren't, as the profile is that program's.  Nor
-  is a unit whose listing has the name of another unit's.  A build by another compiler empties the folder first.
+  is a unit that writes its listing over another's ([Source lines and listings](#source-lines-and-listings)).  A build
+  by another compiler empties the folder first.
 
 A function's nowrites mark goes with its copy to other units.  That breaks the rule that no suite gets worse, and is
 kept as the loss is only the 65C64's: TestBaseLib65 there is 156 cycles slower and 142 bytes bigger, as a load kept
@@ -394,6 +395,12 @@ line.  [`CCPP65IRFrontEnd::SourceComments`] then makes each change of line a com
 listing), a `.line` directive (the line table), or nothing.  A macro's tokens count as where the outermost macro was
 used.  The listing's code is the code without a listing, byte for byte, which is how a change meant to leave the code
 the same is proved.  [`CIRPrinter::SetSources`] shows the same lines in IR dumps.
+
+A unit's listing is in a folder with its library's name, at the unit's path in the library
+([`CCPPBuild::GetListingPath`]): `StandardLib/Maps.lst`, or `Shared/Sub/Maps.lst` for `Sub/Maps.cpp`.  So units of one
+name in two libraries, or in two folders of one, don't share a file.  Units that differ only in their extensions, `X.c`
+beside `X.cpp`, still do, and the last compiled has it.  A build that uses units kept before deletes the listings in the
+folder that are none of its units' ([`CCPPUnitSchedule::DeleteOtherListings`]), and no other file.
 
 To get one: [`CCPP65Builder::SetListingDirectory`] (a `.lst` per unit with code), `hcp65build -listings`, or
 `TEST_PROJECT65_LISTINGS=dir` for the Lib65 suites; see [Listings, Profiling and Testing](../testing.md).

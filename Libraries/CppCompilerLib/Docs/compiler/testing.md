@@ -4,7 +4,7 @@
 
 A listing is a unit's assembly with each C++ line as a comment above its code.  `hcp65build` writes
 one for each unit into the listing directory (`-listings`, or `Listing/<platform>/<configuration>`
-beside a solution); from C++ it is [`CCPP65Builder::SetListingDirectory`].  Compiling without
+beside a solution), in a folder with the name of the unit's project, `Listing/Sum/Sum.lst` below; from C++ it is [`CCPP65Builder::SetListingDirectory`].  Compiling without
 linking is the quickest way to see what the compiler does with a piece of C++, here the Quick
 Start's [`Sum.cpp`](quick-start.md#6-see-what-the-compiler-writes):
 

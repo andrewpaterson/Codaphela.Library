@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <string.h>
 #include <time.h>
 #include "BaseLib/TextFile.h"
 #include "BaseLib/FileUtil.h"
@@ -285,7 +286,7 @@ void CCPPBuild::SetListing(bool bListing)
 //
 // Each unit compiled is also written to szDirectory as a listing: its
 // assembly with comments giving the C++ source line each piece of code is
-// for (UnitName.lst).  The code is the same as without.  NULL for none.
+// for, in a folder for its library (Library/Unit.lst).  The code is the same as without.  NULL for none.
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPBuild::SetListingDirectory(const char* szDirectory)
@@ -865,13 +866,13 @@ bool CCPPBuild::WriteLayouts(CChars* pszErrors)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Writes a unit's assembly (with its source comments) to the listings
-// directory as the unit's name with .lst for its extension.  A unit with
-// no code (all of it left out by #if) has no listing.  Its error goes to
+// Writes the assembly (with its source comments) of source that is in no
+// library, szName, to the listings directory itself as its name with .lst for
+// its extension.  Source with no code has no listing.  Its error goes to
 // pszErrors.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBuild::WriteListing(const char* szUnit, CChars* pszAssembly, CChars* pszErrors)
+bool CCPPBuild::WriteListing(const char* szName, CChars* pszAssembly, CChars* pszErrors)
 {
 	CTextFile	cFile;
 	CChars		szPath;
@@ -881,17 +882,12 @@ bool CCPPBuild::WriteListing(const char* szUnit, CChars* pszAssembly, CChars* ps
 	{
 		return true;
 	}
-	szPath.Init();
-	ListingName(szUnit, &szPath);
+	szPath.Init(mszListings);
+	AppendListingName(&szPath, szName);
 	cFile.Init(pszAssembly->Text());
-	bResult = cFile.Write(szPath.Text());
+	bResult = MakeListingDirectory(szPath.Text()) && cFile.Write(szPath.Text());
 	cFile.Kill();
-	if (!bResult)
-	{
-		pszErrors->Append("Can't write the listing ");
-		pszErrors->Append(szPath);
-		pszErrors->AppendNewLine();
-	}
+	bResult = CheckListing(bResult, szPath.Text(), pszErrors);
 	szPath.Kill();
 	return bResult;
 }
@@ -899,48 +895,89 @@ bool CCPPBuild::WriteListing(const char* szUnit, CChars* pszAssembly, CChars* ps
 
 //////////////////////////////////////////////////////////////////////////
 //
-// As WriteListing(CChars*), a line at a time.
+// Writes a unit's assembly to its listing, szListing (GetListingPath), a line at
+// a time.  A unit with no code (all of it left out by #if) has none.
 //
 //////////////////////////////////////////////////////////////////////////
-bool CCPPBuild::WriteListing(const char* szUnit, CCPP65Assembly* pcAssembly, CChars* pszErrors)
+bool CCPPBuild::WriteListing(const char* szListing, CCPP65Assembly* pcAssembly, CChars* pszErrors)
 {
-	CChars	szPath;
-	bool	bResult;
-
 	if (pcAssembly->IsEmpty())
 	{
 		return true;
 	}
-	szPath.Init();
-	ListingName(szUnit, &szPath);
-	bResult = pcAssembly->Write(szPath.Text());
-	if (!bResult)
+	return CheckListing(MakeListingDirectory(szListing) && pcAssembly->Write(szListing), szListing, pszErrors);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBuild::CheckListing(bool bWritten, const char* szListing, CChars* pszErrors)
+{
+	if (!bWritten)
 	{
 		pszErrors->Append("Can't write the listing ");
-		pszErrors->Append(szPath);
+		pszErrors->Append(szListing);
 		pszErrors->AppendNewLine();
 	}
-	szPath.Kill();
+	return bWritten;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Appends the file of pcFile's listing: in the listings directory, in a folder
+// with its library's name, its path in the library with .lst for its
+// extension.  Two units have the same only if they are one library's and
+// differ only in their extensions.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBuild::GetListingPath(CTranslationUnit* pcFile, CChars* pszDest)
+{
+	CFileUtil	cFileUtil;
+	const char*	szName;
+
+	pszDest->Append(mszListings);
+	cFileUtil.AppendToPath(pszDest, pcFile->GetLibrary()->GetName());
+
+	//Its full name is its library's directory and its path from there (CTranslationUnits::AddFile).
+	szName = pcFile->FullName() + strlen(pcFile->GetLibrary()->GetBaseDir()) + 1;
+	AppendListingName(pszDest, cFileUtil.IsPathBelow(szName) ? szName : pcFile->ShortName());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPBuild::AppendListingName(CChars* pszPath, const char* szName)
+{
+	CFileUtil	cFileUtil;
+
+	cFileUtil.AppendToPath(pszPath, szName);
+	pszPath->RemoveEnd((size)(FindPathStemEnd(pszPath->Text()) - pszPath->Text()));
+	pszPath->Append("." CPP_LISTING_EXTENSION);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Makes the folder of the listing szListing.  True if it is there, made now or
+// by another thread.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBuild::MakeListingDirectory(const char* szListing)
+{
+	CFileUtil	cFileUtil;
+	CChars		szDirectory;
+	bool		bResult;
+
+	szDirectory.Init(szListing);
+	cFileUtil.RemoveLastFromPath(&szDirectory);
+	cFileUtil.TouchDir(szDirectory.Text());
+	bResult = szDirectory.Empty() || cFileUtil.IsDirectory(szDirectory.Text());
+	szDirectory.Kill();
 	return bResult;
 }
 
-
-//////////////////////////////////////////////////////////////////////////
-//
-// The listings directory (made if it isn't there) and the unit's name with
-// .lst for its extension.
-//
-//////////////////////////////////////////////////////////////////////////
-void CCPPBuild::ListingName(const char* szUnit, CChars* pszPath)
-{
-	CFileUtil	cFileUtil;
-	CChars		szName;
-
-	szName.Init(szUnit);
-	cFileUtil.RemoveExtension(&szName);
-	szName.Append(".lst");
-	pszPath->Append(mszListings);
-	cFileUtil.AppendToPath(pszPath, szName.Text());
-	szName.Kill();
-	cFileUtil.TouchDir(mszListings.Text());
-}

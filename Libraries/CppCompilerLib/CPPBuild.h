@@ -30,6 +30,9 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 #include "CPP65Assembly.h"
 
 
+#define CPP_LISTING_EXTENSION	"lst"
+
+
 typedef CArrayTemplate<CCPPCompileOptions>	CArrayCPPCompileOptions;
 
 
@@ -45,6 +48,7 @@ typedef CArrayTemplate<SCPP65IncludeDirectory>	CArrayCPP65IncludeDirectories;
 
 
 class CLibrary;
+class CTranslationUnit;
 class CPreprocessedTokens;
 class CCPPSyntaxTree;
 
@@ -121,15 +125,18 @@ public:
 	void					SetStatistics(CCPPCompileStatistics* pcStatistics);
 
 	bool					Generate(const char* szName, const char* szSource, bool bProgram, CChars* pszAssembly, CChars* pszErrors);
-	void					ListingName(const char* szUnit, CChars* pszPath);
-	bool					WriteListing(const char* szUnit, CChars* pszAssembly, CChars* pszErrors);
-	bool					WriteListing(const char* szUnit, CCPP65Assembly* pcAssembly, CChars* pszErrors);
+	void					GetListingPath(CTranslationUnit* pcFile, CChars* pszDest);
+	bool					WriteListing(const char* szName, CChars* pszAssembly, CChars* pszErrors);
+	bool					WriteListing(const char* szListing, CCPP65Assembly* pcAssembly, CChars* pszErrors);
+	static bool				MakeListingDirectory(const char* szListing);
 	bool					WriteLayouts(CChars* pszErrors);
 	bool					WriteDump(const char* szUnit, CPreprocessedTokens* pcTokens, CCPPSyntaxTree* pcTree, CChars* pszErrors);
 
 	static void				SetCheckDebugCode(bool bCheck);
 
 protected:
+	void					AppendListingName(CChars* pszPath, const char* szName);
+	bool					CheckListing(bool bWritten, const char* szListing, CChars* pszErrors);
 	bool					CheckDebugCode(const char* szName, const char* szSource, bool bProgram, CChars* pszAssembly, CChars* pszErrors);
 };
 

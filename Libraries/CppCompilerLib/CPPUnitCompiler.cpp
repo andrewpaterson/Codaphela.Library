@@ -353,9 +353,9 @@ void CCPPUnitCompiler::Finish(bool bGenerated)
 		//Its turn is over even if it didn't get to it (an error before the unit was finished).
 		mpcSchedule->mcImports.EndTurn(mpsUnit->uiTurn);
 	}
-	if (mpcBuild->HasListingDirectory())
+	if (!mpsUnit->szListing.Empty())
 	{
-		bResult &= mpcBuild->WriteListing(mpsUnit->pcFile->ShortName(), &mcAssembly, &mpsUnit->szErrors);
+		bResult &= mpcBuild->WriteListing(mpsUnit->szListing.Text(), &mcAssembly, &mpsUnit->szErrors);
 	}
 	if (mbFirst && mpcBuild->HasDumpDirectory())
 	{
