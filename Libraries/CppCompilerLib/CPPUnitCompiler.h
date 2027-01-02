@@ -49,10 +49,14 @@ protected:
 	bool					mbGenerated;	//Its generation before its turn went well.
 	size					muiAttempts;	//Times it was generated again before its turn (stale).
 	bool					mbFirst;		//Compiled for the first time, not again.
+	SCPPStoredUnit*			mpsStored;		//What an earlier build kept of the unit, if it may export that instead (Replay).
+	size					muiPreprocessWarnings;	//How much of the unit's warnings is the preprocessor's.
 
 public:
 	void	Init(CCPPUnitSchedule* pcSchedule, SCPP65CompiledUnit* psUnit, bool bFirst);
 	void	Compile(void);
+	void	CompileTokens(void);
+	void	Replay(void);
 	void	Continue(void);
 	void	Restart(void);
 	SCPP65CompiledUnit*	GetUnit(void);
@@ -62,6 +66,7 @@ protected:
 	void	CheckUnit(void);
 	void	StartGenerating(void);
 	void	Finish(bool bGenerated);
+	void	End(void);
 };
 
 

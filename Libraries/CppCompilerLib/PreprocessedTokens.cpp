@@ -19,6 +19,7 @@ along with Codaphela CppCompilerLib.  If not, see <http://www.gnu.org/licenses/>
 
 ** ------------------------------------------------------------------------ **/
 #include "BaseLib/Numbers.h"
+#include "BaseLib/FNVHash.h"
 #include "CPPErrors.h"
 #include "CPPNameCharacters.h"
 #include "Punctuators.h"
@@ -751,4 +752,69 @@ bool CPreprocessedTokenCursor::GetTouchingPunctuator(const char* szPunctuator)
 		return false;
 	}
 	return GetPunctuator(szPunctuator);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of a token's file and place, or a macro expansion's: the file by its
+// name, hashed again only when it isn't the last one's (*ppcLast, and its
+// hash *pulliFile).
+//
+//////////////////////////////////////////////////////////////////////////
+static uint64 PreprocessedPlaceHash(uint64 ulliHash, CSourceFile* pcFile, int32 iLine, int32 iColumn, CSourceFile** ppcLast, uint64* pulliFile)
+{
+	if (pcFile != *ppcLast)
+	{
+		*ppcLast = pcFile;
+		*pulliFile = pcFile ? FNVHash64(pcFile->FullName(), strlen(pcFile->FullName())) + (pcFile->IsSystemFile() ? 1 : 0) : 0;
+	}
+	ulliHash = FNVMix64(ulliHash, *pulliFile);
+	return FNVMix64(ulliHash, ((uint64)(uint32)iLine << 32) | (uint32)iColumn);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// A hash of all a unit's tokens say to what is compiled from them: each one's
+// text, kind and place, the macros it came from and the #lines.  Another
+// version of a file the unit includes, or other defines, give another
+// unless they make no difference to the unit.
+//
+//////////////////////////////////////////////////////////////////////////
+uint64 CPreprocessedTokens::GetHash(void)
+{
+	SPreprocessedToken*	psToken;
+	SMacroExpansion*	psExpansion;
+	SLineDirective*		psLine;
+	CSourceFile*		pcLast;
+	uint64				ulliFile;
+	uint64				ulliHash;
+	size				i;
+
+	pcLast = NULL;
+	ulliFile = 0;
+	ulliHash = FNVMix64(FNV_HASH64_START, macTokens.NumElements());
+	for (i = 0; i < macTokens.NumElements(); i++)
+	{
+		psToken = macTokens.Get(i);
+		ulliHash = FNVHash64(psToken->szText, psToken->uiLength, ulliHash);
+		ulliHash = FNVMix64(ulliHash, ((uint64)psToken->uiLength << 32) | ((uint32)psToken->uiKind << 24) | ((uint32)psToken->uiFlags << 16) | (uint16)psToken->iParameter);
+		ulliHash = FNVMix64(ulliHash, (uint32)psToken->iExpansion);
+		ulliHash = PreprocessedPlaceHash(ulliHash, psToken->pcFile, psToken->iLine, psToken->iColumn, &pcLast, &ulliFile);
+	}
+	for (i = 0; i < macExpansions.NumElements(); i++)
+	{
+		psExpansion = macExpansions.Get(i);
+		ulliHash = FNVHash64(psExpansion->szName, psExpansion->uiNameLength, ulliHash);
+		ulliHash = FNVMix64(ulliHash, (uint32)psExpansion->iParent);
+		ulliHash = PreprocessedPlaceHash(ulliHash, psExpansion->pcFile, psExpansion->iLine, psExpansion->iColumn, &pcLast, &ulliFile);
+	}
+	for (i = 0; i < macLineDirectives.NumElements(); i++)
+	{
+		psLine = macLineDirectives.Get(i);
+		ulliHash = FNVHash64(psLine->szName, psLine->szName ? strlen(psLine->szName) : 0, ulliHash);
+		ulliHash = PreprocessedPlaceHash(ulliHash, psLine->pcFile, psLine->iLine, psLine->iOffset, &pcLast, &ulliFile);
+	}
+	return ulliHash;
 }

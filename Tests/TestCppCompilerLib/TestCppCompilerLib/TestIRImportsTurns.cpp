@@ -78,6 +78,38 @@ static void TestIRImportsExport(CIRImports* pcImports, const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// Exports a small function called szName that calls Callee, which the unit
+// knows writes nothing if bNoWrites.
+//
+//////////////////////////////////////////////////////////////////////////
+static void TestIRImportsExportCaller(CIRImports* pcImports, const char* szName, bool bNoWrites)
+{
+	CIRModule	cModule;
+	CCPPErrors	cErrors;
+	CIRParser	cParser;
+	CChars		szText;
+
+	szText.Init("space default 4\n\nfunction void @");
+	szText.Append(szName);
+	szText.Append("(i32 %i)\n{\nentry:\n\tcall void @Callee(i32 %i)\n\tret\n}\n");
+	if (bNoWrites)
+	{
+		szText.Append("nowrites @Callee\n");
+	}
+	cErrors.Init();
+	cModule.Init();
+	cParser.Init(&cModule, &cErrors);
+	AssertTrue(cParser.Parse(szText.Text()));
+	cParser.Kill();
+	AssertTrue(pcImports->Export(&cModule, cModule.GetFunction(0)));
+	cModule.Kill();
+	cErrors.Kill();
+	szText.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // A unit that arrives in its turn goes on; one that arrives before it is
 // parked and resumed when the turn before it ends (not before).
 //
@@ -253,6 +285,113 @@ void TestIRImportsMissed(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// What two turns export is recorded, each with a hash of what was exported
+// before it, and replayed into other imports gives the same: the functions,
+// what is known of their symbols (one is learned in the second turn) and
+// what the turns record.  The same functions before a turn give the same
+// hash, others don't.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIRImportsReplay(void)
+{
+	CIRImports				cFirst;
+	CIRImports				cSecond;
+	STestIRImportsResumes	sResumes;
+	SIRImportsTurn*			psTurn;
+	size					ui;
+
+	TestIRImportsBegin(&cFirst, &sResumes);
+	cFirst.Record();
+	TestIRImportsExportCaller(&cFirst, "First", false);
+	cFirst.EndTurn(0);
+	TestIRImportsExportCaller(&cFirst, "Second", true);
+	cFirst.EndTurn(1);
+	cFirst.EndTurn(2);
+	AssertFalse(strstr(cFirst.GetTurn(0)->szFunctions.Text(), "nowrites") != NULL);
+	AssertTrue(strstr(cFirst.GetTurn(1)->szFunctions.Text(), "nowrites @Callee\n") != NULL);
+	AssertString("", cFirst.GetTurn(2)->szFunctions.Text());
+	AssertFalse(cFirst.GetTurn(0)->ulliBefore == cFirst.GetTurn(1)->ulliBefore);
+
+	TestIRImportsBegin(&cSecond, &sResumes);
+	cSecond.Record();
+	for (ui = 0; ui < 3; ui++)
+	{
+		psTurn = cFirst.GetTurn(ui);
+		AssertTrue(cSecond.IsAsBefore(psTurn->ulliBefore));
+		AssertFalse(cSecond.IsAsBefore(psTurn->ulliBefore + 1));
+		AssertTrue(cSecond.Replay(psTurn->szFunctions.Text()));
+		cSecond.EndTurn(ui);
+		AssertString(psTurn->szFunctions.Text(), cSecond.GetTurn(ui)->szFunctions.Text());
+		AssertTrue(psTurn->ulliBefore == cSecond.GetTurn(ui)->ulliBefore);
+	}
+	AssertNotNull(cSecond.Find("First"));
+	AssertNotNull(cSecond.Find("Second"));
+	AssertSize(2, cSecond.NumFunctions());
+	AssertTrue(cSecond.GetModule()->IsNoWrites((uint32)cSecond.GetModule()->FindSymbol("Callee")));
+
+	//Started again there is nothing, and what the turns recorded can be replayed into it.
+	cSecond.StopRecording();
+	cSecond.Restart();
+	AssertNull(cSecond.Find("First"));
+	AssertTrue(cSecond.Replay(cSecond.GetTurn(0)->szFunctions.Text()));
+	cSecond.EndTurn(0);
+	AssertNotNull(cSecond.Find("First"));
+	AssertNull(cSecond.Find("Second"));
+	AssertFalse(cSecond.Replay("function void @Broken("));
+
+	cSecond.Kill();
+	cFirst.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Units that arrive to replay their functions wait for their turns; when one
+// finds other functions exported before it (StopReplaying) those waiting
+// are resumed, stale, and those that arrive later are stale at once, even in
+// their turn.  A unit waiting to be compiled goes on waiting.  Replaying a
+// function resumes a unit that looked for it.
+//
+//////////////////////////////////////////////////////////////////////////
+void TestIRImportsStopReplaying(void)
+{
+	CIRImports				cImports;
+	STestIRImportsResumes	sResumes;
+	CArrayChars				aszNotFound;
+	int						aiUnits[5];
+
+	TestIRImportsBegin(&cImports, &sResumes);
+	aszNotFound.Init("Wanted", NULL);
+	AssertInt(IRA_Turn, cImports.Arrive(0, &aiUnits[0], NULL, true));
+	AssertInt(IRA_Parked, cImports.Arrive(1, &aiUnits[1], NULL, true));
+	AssertInt(IRA_Parked, cImports.Arrive(2, &aiUnits[2], &aszNotFound));
+	AssertInt(IRA_Parked, cImports.Arrive(3, &aiUnits[3], NULL));
+	AssertTrue(cImports.Replay("function void @Wanted()\n{\nentry:\n\tret\n}\n"));
+	AssertInt(1, (int)sResumes.uiNum);
+	AssertTrue(sResumes.apvUnits[0] == &aiUnits[2]);
+	AssertTrue(sResumes.abStale[0]);
+
+	cImports.StopReplaying();
+	AssertInt(2, (int)sResumes.uiNum);
+	AssertTrue(sResumes.apvUnits[1] == &aiUnits[1]);
+	AssertTrue(sResumes.abStale[1]);
+	AssertInt(IRA_Stale, cImports.Arrive(4, &aiUnits[4], NULL, true));
+	AssertInt(IRA_Stale, cImports.Arrive(0, &aiUnits[0], NULL, true));
+	AssertInt(IRA_Turn, cImports.Arrive(0, &aiUnits[0], NULL));
+
+	cImports.EndTurn(0);
+	cImports.EndTurn(1);
+	cImports.EndTurn(2);
+	AssertInt(3, (int)sResumes.uiNum);
+	AssertTrue(sResumes.apvUnits[2] == &aiUnits[3]);
+	AssertFalse(sResumes.abStale[2]);
+	aszNotFound.Kill();
+	cImports.Kill();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 void TestIRImportsTurns(void)
@@ -263,6 +402,8 @@ void TestIRImportsTurns(void)
 	TestIRImportsArriveStale();
 	TestIRImportsResumedOnce();
 	TestIRImportsMissed();
+	TestIRImportsReplay();
+	TestIRImportsStopReplaying();
 
 	TestStatistics();
 }

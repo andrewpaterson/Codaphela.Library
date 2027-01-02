@@ -41,6 +41,8 @@ void CCPPUnitCompiler::Init(CCPPUnitSchedule* pcSchedule, SCPP65CompiledUnit* ps
 	mpcWorkspace = NULL;
 	mbResult = false;
 	mbGenerated = false;
+	mpsStored = NULL;
+	muiPreprocessWarnings = 0;
 }
 
 
@@ -56,17 +58,17 @@ SCPP65CompiledUnit* CCPPUnitCompiler::GetUnit(void)
 
 //////////////////////////////////////////////////////////////////////////
 //
-// Preprocesses and parses the unit's file, then generates it
-// (StartGenerating).  Its errors and warnings go to the unit's (the
-// preprocessor's only the first time).  On the W65C816 it may wait for
-// its turn with the imports without holding the thread: the rest is done
-// later (Continue, or Restart if it was stale).
+// Preprocesses the unit's file, then compiles its tokens (CompileTokens),
+// unless an earlier build kept what that would give (CCPPUnitSchedule::
+// SetUnitsFile): then it waits for its turn to export that (Replay).  Its
+// errors and warnings go to the unit's (the preprocessor's only the first
+// time).
 //
 //////////////////////////////////////////////////////////////////////////
 void CCPPUnitCompiler::Compile(void)
 {
-	char*	szConfiguration;
-	bool	bResult;
+	char*		szConfiguration;
+	EIRArrival	eArrival;
 
 	mpcWorkspace = mpcSchedule->TakeWorkspace();
 	mpsUnit->pcFile->GetTokens()->SetMallocators(mpcWorkspace->GetPreprocessedTokensMallocators());
@@ -75,16 +77,86 @@ void CCPPUnitCompiler::Compile(void)
 	mpsUnit->cStatistics.Begin(CPPCP_Preprocess);
 	if (mbFirst)
 	{
-		bResult = mpcProject->ProcessUnit(mpsUnit->pcFile, szConfiguration, &mpsUnit->szErrors, &mpsUnit->szWarnings);
+		mbResult = mpcProject->ProcessUnit(mpsUnit->pcFile, szConfiguration, &mpsUnit->szErrors, &mpsUnit->szWarnings);
 	}
 	else
 	{
 		//Preprocessed again: its errors and warnings were reported the first time.
 		mpcProject->ProcessUnit(mpsUnit->pcFile, szConfiguration);
-		bResult = true;
+		mbResult = true;
 	}
 	mpsUnit->cStatistics.End(CPPCP_Preprocess);
 
+	if (mbFirst && mbResult && mpcSchedule->KeepsUnits())
+	{
+		muiPreprocessWarnings = mpsUnit->szWarnings.Length();
+		mpsStored = mpcSchedule->FindStored(mpsUnit);
+		if (mpsStored)
+		{
+			mpsUnit->eStage = CPP65US_Stored;
+			eArrival = mpcSchedule->mcImports.Arrive(mpsUnit->uiTurn, mpsUnit, NULL, true);
+			if (eArrival == IRA_Parked)
+			{
+				return;
+			}
+			if (eArrival == IRA_Turn)
+			{
+				Replay();
+				return;
+			}
+		}
+	}
+	CompileTokens();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// In the unit's turn: it exports what it did in the earlier build, and has the
+// rest of what compiling it gave, if the units before it have exported
+// what they had then.  It is compiled once, later (CCPPUnitSchedule::
+// CompileUnits).  Otherwise it is compiled now, and no unit after it can
+// replay its functions either.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitCompiler::Replay(void)
+{
+	if (!mpcSchedule->mcImports.IsAsBefore(mpsStored->ulliBefore))
+	{
+		mpcSchedule->mcImports.StopReplaying();
+		CompileTokens();
+		return;
+	}
+
+	if (!mpcSchedule->mcImports.Replay(mpsStored->szFunctions.Text()))
+	{
+		mpsUnit->szErrors.Append(mpsUnit->pcFile->ShortName());
+		mpsUnit->szErrors.Append(": the functions kept from the last build could not be read back (rebuild all)");
+		mpsUnit->szErrors.AppendNewLine();
+		mpsUnit->bResult = false;
+	}
+	mpcSchedule->mcImports.EndTurn(mpsUnit->uiTurn);
+	mpsUnit->bReplayed = true;
+	mpsUnit->aszMissing.Copy(&mpsStored->aszMissing);
+	mpsUnit->aszTested.Copy(&mpsStored->aszTested);
+	mpsUnit->aszLayouts.Copy(&mpsStored->aszLayouts);
+	mpsUnit->szWarnings.Append(mpsStored->szWarnings);
+	End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Parses the unit's tokens, then generates it (StartGenerating).  On the
+// W65C816 it may wait for its turn with the imports without holding the
+// thread: the rest is done later (Continue, or Restart if it was stale).
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitCompiler::CompileTokens(void)
+{
+	bool	bResult;
+
+	bResult = mbResult;
 	if (mpsUnit->pcSpillStore == &mpsUnit->cSpillStore)
 	{
 		mpsUnit->cSpillStore.Init();
@@ -312,6 +384,22 @@ void CCPPUnitCompiler::Finish(bool bGenerated)
 		mpsUnit->cSpillStore.Kill();
 	}
 	mpsUnit->bResult &= bResult;
+	End();
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The unit has been compiled, or has replayed its functions: what it was given
+// to do that is given back.
+//
+//////////////////////////////////////////////////////////////////////////
+void CCPPUnitCompiler::End(void)
+{
+	if (mbFirst && mpsUnit->psStored)
+	{
+		mpsUnit->psStored->szWarnings.Append(mpsUnit->szWarnings.Text((size)muiPreprocessWarnings));
+	}
 
 	//The file's tokens and source are freed (the tokens' memory kept by the workspace for the next unit).
 	mpsUnit->pcFile->GetTokens()->SetMallocators(NULL);

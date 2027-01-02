@@ -47,10 +47,24 @@ struct SIRParkedUnit
 	size		uiTurn;
 	void*		pvUnit;
 	CNameSet*	pcNotFound;		//The functions it looked for and didn't find, NULL if it isn't resumed when one is exported.
+	bool		bReplay;		//It waits to replay its functions (Replay), and is resumed stale if it can't (StopReplaying).
 };
 
 
 typedef CArrayTemplate<SIRParkedUnit> CArrayIRParkedUnits;
+
+
+//What a unit's turn exported (CIRImports::Record).
+struct SIRImportsTurn
+{
+	//noinspection LockConsistency: written as its turn ends; read once the units have all finished (CJobs::Wait).
+	uint64		ulliBefore;		//A hash of everything exported before the turn (IsAsBefore).
+	//noinspection LockConsistency: as ulliBefore.
+	CLargeChars	szFunctions;	//The functions, and what became known of their symbols, as IR text (Replay).
+};
+
+
+typedef CArrayTemplate<SIRImportsTurn> CArrayIRImportsTurns;
 
 
 //Functions other translation units may inline (CIRInliner::SetImports): a copy, in its own module, of each small
@@ -68,6 +82,10 @@ typedef CArrayTemplate<SIRParkedUnit> CArrayIRParkedUnits;
 //A unit that arrives before its turn (Arrive) doesn't hold a thread waiting: it is parked, and resumed (SetResume's
 //function) when the turn before it ends, or as soon as a function it didn't find is exported (it does its work again
 //then, so it misses fewer in its turn).
+//
+//What each turn exports can be recorded (Record) and kept for a later build, where a unit that hasn't changed, in a
+//turn with the same functions exported before it (IsAsBefore), replays them (Replay) without being compiled.  The
+//imports are then as they would be if it had been.
 //The biggest function a unit exports for the others to inline.
 #define IR_IMPORT_INSTRUCTIONS	32
 
@@ -92,6 +110,15 @@ protected:
 	bool				mbForceMisses;	//Every unit misses once (SetForceMisses), for testing.
 	//noinspection LockConsistency: reset before the units start; Missed reads it in its own unit's turn, when no other thread moves it on.
 	size				muiForcedTurn;	//The turn last made to miss.
+	//noinspection LockConsistency: changed only when no unit is compiling: before the first turn and after the last.
+	bool				mbRecording;	//Each turn's functions are recorded (Record).
+	//noinspection LockConsistency: a unit's turn, which one thread has at a time, is what changes it.
+	CLargeChars			mszExported;	//What the turn has exported so far, recorded.
+	//noinspection LockConsistency: as mszExported.
+	uint64				mulliBefore;	//A hash of what the turns before it exported.
+	//noinspection LockConsistency: added to holding mcMutex; read once the units have all finished (CJobs::Wait), and not changed after.
+	CArrayIRImportsTurns	masTurns;	//What each turn that has ended exported.
+	bool				mbReplaying;	//Units may replay their functions: none has found others exported before it (StopReplaying).
 
 public:
 	void			Init(size uiMaxInstructions);
@@ -104,11 +131,19 @@ public:
 	void			EndRead(void);
 	bool			Missed(CArrayChars* paszNotFound);
 	void			SetResume(IRImportsResume fResume, void* pvContext);
-	EIRArrival		Arrive(size uiTurn, void* pvUnit, CArrayChars* paszNotFound);
+	EIRArrival		Arrive(size uiTurn, void* pvUnit, CArrayChars* paszNotFound, bool bReplay = false);
 	size			NumMissed(void) const;
 	size			NumStale(void) const;
 	size			NumParked(void) const;
 	void			SetForceMisses(bool bForceMisses);
+
+	void			Record(void);
+	void			StopRecording(void);
+	SIRImportsTurn*	GetTurn(size uiTurn);
+	bool			IsAsBefore(uint64 ulliBefore) const;
+	bool			Replay(const char* szFunctions);
+	void			StopReplaying(void);
+	void			Restart(void);
 
 	bool			Export(CIRModule* pcModule, CIRFunction* pcFunction);
 	CIRFunction*	Find(const char* szName);
@@ -117,8 +152,10 @@ public:
 
 protected:
 	bool			IsExportable(CIRModule* pcModule, CIRFunction* pcFunction);
+	void			RecordAttributes(uint32 uiSymbol, uint8 uiKnown);
 	bool			AnyFound(CArrayChars* paszNames);
-	void			Exported(const char* szName);
+	void			ResumeStale(const char* szName);
+	void			KillParked(SIRParkedUnit* psParked);
 	bool			IsLocalSymbol(CIRModule* pcModule, SIRReference sValue);
 	bool			IsLocalSymbol(CIRModule* pcModule, uint32 uiSymbol);
 };

@@ -516,7 +516,8 @@ a phi there.  It decides by size, with limits the target sets, then by the rules
 ### Inlining across units
 
 <!-- tests TestIRImportsCalls TestIRImportsRestrict TestIRImportsNoWrites TestIRImportsArriveInOrder
-TestIRImportsArriveStale TestIRImportsMissed TestIRImportsResumedOnce -->
+TestIRImportsArriveStale TestIRImportsMissed TestIRImportsResumedOnce TestIRImportsReplay
+TestIRImportsStopReplaying -->
 
 Each unit exports copies of its small functions with external linkage once they are optimised, and
 another unit's inliner takes them by name.  A function that names its unit's own symbols isn't
@@ -534,6 +535,12 @@ names it didn't find.  When one of them is exported before the unit's turn, the 
 do its work again, and in its turn it does the work again only if one has been exported since
 (`#!case TestIRImportsArriveStale`, `#!case TestIRImportsMissed`,
 `#!case TestIRImportsResumedOnce`).
+
+What each turn exports can be recorded and exported again by a later build without compiling the unit, as
+long as everything exported before the turn is the same (`#!case TestIRImportsReplay`).  Once something
+before it differs, the units still waiting to do so are compiled instead
+(`#!case TestIRImportsStopReplaying`).  [Building a program](inside.md#building-a-program) says what
+uses this.
 
 ## Profile-guided optimisation
 

@@ -147,6 +147,7 @@
     <ClCompile Include="CPPBuild.cpp" />
     <ClCompile Include="CPPProofDump.cpp" />
     <ClCompile Include="CPPProgramLinker.cpp" />
+    <ClCompile Include="CPPStoredUnits.cpp" />
     <ClCompile Include="CPPUnitSchedule.cpp" />
     <ClCompile Include="CPPUnitCompiler.cpp" />
     <ClCompile Include="CPP65DebugWriter.cpp" />
@@ -437,6 +438,7 @@
     <ClInclude Include="CPPBuild.h" />
     <ClInclude Include="CPPProofDump.h" />
     <ClInclude Include="CPPProgramLinker.h" />
+    <ClInclude Include="CPPStoredUnits.h" />
     <ClInclude Include="CPPUnitSchedule.h" />
     <ClInclude Include="CPPUnitCompiler.h" />
     <ClInclude Include="CPP65DebugWriter.h" />

@@ -69,6 +69,9 @@
     <ClCompile Include="CPPProgramLinker.cpp">
       <Filter>Source\Build</Filter>
     </ClCompile>
+    <ClCompile Include="CPPStoredUnits.cpp">
+      <Filter>Source\Build\Unit</Filter>
+    </ClCompile>
     <ClCompile Include="CPPUnitSchedule.cpp">
       <Filter>Source\Build\Unit</Filter>
     </ClCompile>
@@ -952,6 +955,9 @@
     </ClInclude>
     <ClInclude Include="CPPProgramLinker.h">
       <Filter>Source\Build</Filter>
+    </ClInclude>
+    <ClInclude Include="CPPStoredUnits.h">
+      <Filter>Source\Build\Unit</Filter>
     </ClInclude>
     <ClInclude Include="CPPUnitSchedule.h">
       <Filter>Source\Build\Unit</Filter>

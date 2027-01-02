@@ -1,5 +1,6 @@
-Status: in progress 2027-01-02 — step 1 built; the rest not started
-Next: step 2, keep the small functions between builds
+Status: in progress 2027-01-02 — steps 1 and 2 built; the rest not started
+Next: step 3, reuse unchanged objects
+Waiting on the user: a go for step 3
 
 Assembly and object files for the compiler
 ==========================================
@@ -17,10 +18,18 @@ Every program must come out byte for byte as it does today.  A step that can't m
      CCPP65Assembly::Write writes its listing through BaseLib's BufferedFile.  hcp65build always writes listings, so
      every ordinary build gains.  Nothing writes objects or libraries to disk yet, and their Write takes the caller's
      file: step 3 gives them a BufferedFile.
-  2. Keep the small functions between builds.
-     Save what CIRImports holds, unit by unit, and load it before the next build.  410 of modplay's 846 units are
-     compiled twice, because they call a small function that wasn't ready yet.  Turning inlining between units off
-     halves the compile time, so that is the most this can save.
+  2. Keep the small functions between builds.  Built 2027-01-02.
+     CCPPStoredUnits, in a .functions file beside the program.  Design/ir.md, "Between builds", says how it works.
+
+     modplay, 846 units, Release, hcp65build 32 bit, mean of three builds each, 2027-01-02:
+                                            processor time    clock
+       before                                   187.5 s       18.2 s
+       step 1                                   152.8 s       17.4 s
+       step 2, no .functions file yet           152.0 s       17.2 s
+       step 2, every build after it              93.8 s       10.9 s
+     After an edit to one library source 99 to 115 s of processor time; after one to a header every unit includes, as
+     much as with no file.  drgview's and the kernal's next builds fell alike (one build each: 374 s to 179 s, 66 s to
+     29 s, from before both steps).
 
   3. Reuse unchanged objects.
      hcp65build keeps each unit's object and compiles only what changed.  This is the largest gain for everyday

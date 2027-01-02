@@ -320,6 +320,23 @@ depend on threads: a unit may look before its turn, and in its turn checks that 
 since ([`CIRImports::Missed`]); if something was, it is compiled again.  A unit that arrives early is parked rather
 than holding a thread.  Both targets inline across units ([`CCPPTarget::InlinesAcrossUnits`]).
 
+**Between builds** ([`CCPPStoredUnits`]): about half of a large program's units are compiled twice, and the first time
+is needed only for what it exports.  So the build keeps, in one file, what each of those units exported, as IR text:
+
+- **When it is used.**  The unit is still preprocessed.  Its tokens, its options and the target must be the same as
+  they were, and so must everything exported before its turn, which [`CIRImports`] keeps a running hash of
+  ([`CIRImports::IsAsBefore`]).  The unit then exports the text in its turn ([`CIRImports::Replay`]) and is compiled
+  with the units compiled again.
+- **When something before it differs.**  No later turn can match either, so every unit waiting to export its text is
+  compiled at once, side by side as usual ([`CIRImports::StopReplaying`]).
+- **When nothing makes it compile again.**  A function it waited for may no longer be exported.  The unit must then be
+  compiled as its turn would have compiled it, so the recorded turns are exported again into empty imports, and it is
+  compiled in its own ([`CCPPUnitSchedule::CompileReplayed`]).
+- **When the file is used at all.**  It is read only if it is whole and was made by the same compiler with the same
+  profile, and written only by a build that succeeds.
+
+The file never decides what is compiled from what: a unit that can't use it is compiled as if there were none.
+
 A function's nowrites mark goes with its copy to other units.  That breaks the rule that no suite gets worse, and is
 kept as the loss is only the 65C64's: TestBaseLib65 there is 156 cycles slower and 142 bytes bigger, as a load kept
 across a call there is a frame slot, dearer than the reload it saves.  The rest are the same or better; TestSupportLib65
