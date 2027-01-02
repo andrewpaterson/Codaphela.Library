@@ -24,7 +24,9 @@ along with Codaphela SoundLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "BaseLib/XMLFile.h"
 #include "StandardLib/ClassDefines.h"
 #include "StandardLib/Objects.h"
+#include "SupportLib/MODReader.h"
 #include "SupportLib/WAVReader.h"
+#include "SupportLib/XMReader.h"
 #include "SoundSettingsReader.h"
 #include "SoundBank.h"
 
@@ -38,6 +40,8 @@ void CSoundBank::Init(void)
 	PreInit();
 	maDefinitions.Init();
 	mcDefinitionIndices.Init();
+	maSongs.Init();
+	mcSongIndices.Init();
 	PostInit();
 }
 
@@ -51,6 +55,8 @@ void CSoundBank::Class(void)
 	Transient();  //Read from its file each time the program runs: never saved.
 	M_Embedded(maDefinitions);
 	U_Unknown(CHashMapString<size>, mcDefinitionIndices);
+	M_Embedded(maSongs);
+	U_Unknown(CHashMapString<size>, mcSongIndices);
 }
 
 
@@ -60,6 +66,7 @@ void CSoundBank::Class(void)
 //////////////////////////////////////////////////////////////////////////
 void CSoundBank::Free(void)
 {
+	mcSongIndices.Kill();
 	mcDefinitionIndices.Kill();
 }
 
@@ -116,13 +123,23 @@ bool CSoundBank::ReadTags(CMarkupTag* pcRoot, const char* szDirectory, CChars* p
 
 	for (pcTag = pcRoot->GetTag(&sIterator); pcTag; pcTag = pcRoot->GetNextTag(&sIterator))
 	{
-		if (!pcTag->Is("Sound"))
+		if (pcTag->Is("Sound"))
+		{
+			if (!ReadSound(pcTag, szDirectory, pszError))
+			{
+				return false;
+			}
+		}
+		else if (pcTag->Is("Song"))
+		{
+			if (!ReadSong(pcTag, szDirectory, pszError))
+			{
+				return false;
+			}
+		}
+		else
 		{
 			return pcTag->Error(pszError, "This tag isn't known", NULL);
-		}
-		if (!ReadSound(pcTag, szDirectory, pszError))
-		{
-			return false;
 		}
 	}
 	return true;
@@ -158,6 +175,7 @@ bool CSoundBank::ReadSound(CMarkupTag* pcTag, const char* szDirectory, CChars* p
 	cReader.ReadGivesWay("GivesWay", &psSettings->eGivesWay);
 	cReader.Read("GapMs", &psSettings->uiGapMs);
 	cReader.Read("Loop", &psSettings->bLoop);
+	cReader.Read("Music", &psSettings->fMusic, 0.0, 1.0);
 	if (!cReader.Finish() || !ReadWaves(pcTag, &pDefinition, szDirectory, pszError))
 	{
 		return false;
@@ -214,6 +232,86 @@ bool CSoundBank::ReadWaves(CMarkupTag* pcTag, CSoundDefinition* pcDefinition, co
 
 //////////////////////////////////////////////////////////////////////////
 //
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSoundBank::ReadSong(CMarkupTag* pcTag, const char* szDirectory, CChars* pszError)
+{
+	CSoundSettingsReader	cReader;
+	CFileUtil				cFileUtil;
+	CChars					szFile;
+	CChars					szPath;
+	Ptr<CSongDefinition>	pSong;
+	const char*				szName;
+	float64					fVolume;
+	bool					bLoop;
+
+	fVolume = 1.0;
+	bLoop = true;
+	cReader.Init(pcTag, pszError);
+	szName = cReader.ReadName();
+	cReader.Read("Volume", &fVolume, 0.0, SOUND_VOICE_MAX_GAIN);
+	cReader.Read("Loop", &bLoop);
+	if (!cReader.Finish())
+	{
+		return false;
+	}
+
+	szFile.Init();
+	pcTag->GetText(&szFile);
+	szPath.Init(szDirectory);
+	cFileUtil.AppendToPath(&szPath, szFile.Text());
+	pSong = LoadSong(szName, szPath.Text());
+	szPath.Kill();
+	if (pSong.IsNull())
+	{
+		pcTag->Error(pszError, "Could not read the song (an .xm or a .mod) ", szFile.Text());
+		szFile.Kill();
+		return false;
+	}
+	szFile.Kill();
+	pSong->SetVolume(fVolume);
+	pSong->SetLoop(bLoop);
+	if (!AddSong(pSong))
+	{
+		return pcTag->Error(pszError, "There is a song of this name already: ", szName);
+	}
+	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if it isn't a song or can't be read.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSongDefinition> CSoundBank::LoadSong(const char* szName, const char* szPath)
+{
+	CFileUtil		cFileUtil;
+	Ptr<CXMSong>	pXMSong;
+	Ptr<CModSong>	pModSong;
+
+	if (cFileUtil.IsExtension(szPath, "xm", true))
+	{
+		pXMSong = LoadXM(LT_Transient, (char*)szPath);
+		if (pXMSong.IsNotNull())
+		{
+			return OTMalloc<CSongDefinition>(szName, pXMSong);
+		}
+	}
+	else if (cFileUtil.IsExtension(szPath, "mod", true))
+	{
+		pModSong = LoadMOD(LT_Transient, (char*)szPath);
+		if (pModSong.IsNotNull())
+		{
+			return OTMalloc<CSongDefinition>(szName, pModSong);
+		}
+	}
+	return NULL;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // False if there is one of its name already.
 //
 //////////////////////////////////////////////////////////////////////////
@@ -251,8 +349,47 @@ Ptr<CSoundDefinition> CSoundBank::Find(const char* szName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// False if there is one of its name already.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CSoundBank::AddSong(Ptr<CSongDefinition> pSong)
+{
+	size	uiIndex;
+
+	if (mcSongIndices.Get(pSong->GetName()))
+	{
+		return false;
+	}
+	uiIndex = maSongs.NumElements();
+	maSongs.Add(pSong);
+	return mcSongIndices.Put(pSong->GetName(), &uiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// NULL if there is none.
+//
+//////////////////////////////////////////////////////////////////////////
+Ptr<CSongDefinition> CSoundBank::FindSong(const char* szName)
+{
+	size*	puiIndex;
+
+	puiIndex = mcSongIndices.Get(szName);
+	if (puiIndex == NULL)
+	{
+		return NULL;
+	}
+	return maSongs.Get(*puiIndex);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 //
 //////////////////////////////////////////////////////////////////////////
 size CSoundBank::NumDefinitions(void) { return maDefinitions.NumElements(); }
 Ptr<CSoundDefinition> CSoundBank::GetDefinition(size uiIndex) { return maDefinitions.Get(uiIndex); }
+size CSoundBank::NumSongs(void) { return maSongs.NumElements(); }
+Ptr<CSongDefinition> CSoundBank::GetSong(size uiIndex) { return maSongs.Get(uiIndex); }
 

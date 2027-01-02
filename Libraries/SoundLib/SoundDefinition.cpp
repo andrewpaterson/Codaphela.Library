@@ -38,6 +38,7 @@ void SSoundSettings::Init(void)
 	eGivesWay = SGW_Oldest;
 	uiGapMs = 30;
 	bLoop = false;
+	fMusic = 1.0;
 }
 
 

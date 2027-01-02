@@ -20,6 +20,9 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="TestMusicPlayer.cpp">
+      <Filter>Source\Playing</Filter>
+    </ClCompile>
     <ClCompile Include="TestPlayer.cpp">
       <Filter>Source\Shared</Filter>
     </ClCompile>

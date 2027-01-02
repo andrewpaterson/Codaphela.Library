@@ -22,11 +22,11 @@ along with Codaphela WindowLib.  If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "BaseLib/ArrayElementNotFound.h"
 #include "BaseLib/Atomic.h"
+#include "BaseLib/Numbers.h"
 #include "StandardLib/ClassDefines.h"
 #include "SoundVoice.h"
 
 
-#define SOUND_VOICE_PI			3.14159265358979323846
 #define SOUND_VOICE_ROOT_TWO	1.41421356237309504880
 
 
@@ -220,7 +220,7 @@ void CSoundVoice::GetPanGains(float64 fPan, bool bStereo, float64* pfLeft, float
 	}
 	if (!bStereo)
 	{
-		fAngle = (fPan + 1.0) * (SOUND_VOICE_PI / 4.0);
+		fAngle = (fPan + 1.0) * (N_PI_64 / 4.0);
 		*pfLeft = cos(fAngle) * SOUND_VOICE_ROOT_TWO;
 		*pfRight = sin(fAngle) * SOUND_VOICE_ROOT_TWO;
 	}

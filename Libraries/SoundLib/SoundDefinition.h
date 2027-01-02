@@ -63,6 +63,7 @@ struct SSoundSettings
 	ESoundGivesWay	eGivesWay;
 	uint32			uiGapMs;			//Played again within this, it's made louder rather than played over itself.
 	bool			bLoop;
+	float64			fMusic;				//While it's heard the music is turned down to this: 1.0 not to be.
 
 	void	Init(void);
 };

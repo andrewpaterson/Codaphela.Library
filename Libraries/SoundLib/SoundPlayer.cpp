@@ -18,6 +18,7 @@ You should have received a copy of the GNU Lesser General Public License
 along with Codaphela SoundLib.  If not, see <http://www.gnu.org/licenses/>.
 
 ** ------------------------------------------------------------------------ **/
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include "StandardLib/ClassDefines.h"
@@ -62,12 +63,22 @@ void CSoundPlayer::Init(Ptr<CSoundMixer> pMixer, uint32 uiSeed)
 //////////////////////////////////////////////////////////////////////////
 void CSoundPlayer::PrivateInit(Ptr<CSoundMixer> pMixer)
 {
+	size	i;
+
 	mpMixer = pMixer;
 	mpMaster = OTMalloc<CSoundGroup>("Master");
-	mapGroups[SK_Music] = OTMalloc<CSoundGroup>("Music", mpMaster);
+	mpLowered = OTMalloc<CSoundGroup>("Lowered", mpMaster);
+	mapGroups[SK_Music] = OTMalloc<CSoundGroup>("Music", mpLowered);
 	mapGroups[SK_Effects] = OTMalloc<CSoundGroup>("Effects", mpMaster);
 	mapGroups[SK_Ambience] = OTMalloc<CSoundGroup>("Ambience", mpMaster);
 	mapGroups[SK_Interface] = OTMalloc<CSoundGroup>("Interface", mpMaster);
+	mcMasterFade.Init(1.0);
+	for (i = 0; i < SK_Count; i++)
+	{
+		macFades[i].Init(1.0);
+	}
+	mcLowered.Init(1.0);
+	mpMusic = OTMalloc<CMusicPlayer>(pMixer, mapGroups[SK_Music]);
 	maPlaying.Init();
 	muiLimit = SOUND_PLAYER_DEFAULT_LIMIT;
 	miTime = 0;
@@ -87,10 +98,15 @@ void CSoundPlayer::Class(void)
 	Transient();  //What's playing is made as the game goes: never saved.
 	M_Pointer(mpMixer);
 	M_Pointer(mpMaster);
+	M_Pointer(mpLowered);
 	for (i = 0; i < SK_Count; i++)
 	{
 		Pointer(mapGroups[i].This(), "mapGroups");
+		U_Unknown(CSoundFade, macFades[i]);
 	}
+	U_Unknown(CSoundFade, mcMasterFade);
+	U_Unknown(CSoundFade, mcLowered);
+	M_Pointer(mpMusic);
 	M_Embedded(maPlaying);
 	U_Size(muiLimit);
 	U_Unknown(CRandom, mcRandom);
@@ -125,6 +141,87 @@ void CSoundPlayer::Update(float64 fSeconds)
 		PlaySilently(fSeconds);
 	}
 	RemoveFinished();
+	mpMusic->Update(fSeconds);
+	LowerMusic();
+	UpdateFades(fSeconds);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundPlayer::UpdateFades(float64 fSeconds)
+{
+	size	i;
+
+	if (mcMasterFade.Update(fSeconds))
+	{
+		mpMaster->SetFade(mcMasterFade.GetValue());
+	}
+	for (i = 0; i < SK_Count; i++)
+	{
+		if (macFades[i].Update(fSeconds))
+		{
+			mapGroups[i]->SetFade(macFades[i].GetValue());
+		}
+	}
+	if (mcLowered.Update(fSeconds))
+	{
+		mpLowered->SetFade(mcLowered.GetValue());
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// The music goes to the least that what's heard turns it down to, quickly
+// down and slowly back up.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundPlayer::LowerMusic(void)
+{
+	CPlayingSound*	pcPlaying;
+	float64			fMusic;
+	size			i;
+
+	fMusic = 1.0;
+	for (i = 0; i < maPlaying.NumElements(); i++)
+	{
+		pcPlaying = maPlaying.GetPlain(i);
+		if (pcPlaying->IsPlaying())
+		{
+			fMusic = fmin(fMusic, pcPlaying->GetDefinition()->GetSettings()->fMusic);
+		}
+	}
+	if (fMusic != mcLowered.GetTarget())
+	{
+		mcLowered.SetTarget(fMusic, (fMusic < mcLowered.GetValue()) ? SOUND_PLAYER_LOWER_SECONDS : SOUND_PLAYER_RAISE_SECONDS);
+	}
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// How loud all of it is goes to fTo over fSeconds, apart from the master's
+// volume.
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundPlayer::FadeMaster(float64 fTo, float64 fSeconds)
+{
+	mcMasterFade.SetTarget(fTo, fSeconds);
+	mpMaster->SetFade(mcMasterFade.GetValue());
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+//
+//////////////////////////////////////////////////////////////////////////
+void CSoundPlayer::FadeGroup(ESoundKind eKind, float64 fTo, float64 fSeconds)
+{
+	macFades[eKind].SetTarget(fTo, fSeconds);
+	mapGroups[eKind]->SetFade(macFades[eKind].GetValue());
 }
 
 
@@ -331,6 +428,7 @@ void CSoundPlayer::PlaySilently(float64 fSeconds)
 		{
 			maPlaying.GetPlain(i)->GetVoice()->Mix(mpfSilent, &mpfSilent[SOUND_PLAYER_SILENT_FRAMES], &mpfSilent[SOUND_PLAYER_SILENT_FRAMES * 2], uiBlock, SOUND_MIXER_DEFAULT_SAMPLE_RATE);
 		}
+		mpMusic->PlaySilently(mpfSilent, &mpfSilent[SOUND_PLAYER_SILENT_FRAMES], &mpfSilent[SOUND_PLAYER_SILENT_FRAMES * 2], uiBlock, SOUND_MIXER_DEFAULT_SAMPLE_RATE);
 		uiFrames -= uiBlock;
 	}
 }
@@ -414,6 +512,7 @@ size CSoundPlayer::NumPlaying(CSoundDefinition* pcDefinition)
 //
 //////////////////////////////////////////////////////////////////////////
 void CSoundPlayer::SetLimit(size uiLimit) { muiLimit = uiLimit; }
+Ptr<CMusicPlayer> CSoundPlayer::GetMusic(void) const { return mpMusic; }
 Ptr<CSoundGroup> CSoundPlayer::GetMaster(void) const { return mpMaster; }
 Ptr<CSoundGroup> CSoundPlayer::GetGroup(ESoundKind eKind) const { return mapGroups[eKind]; }
 Ptr<CPlayingSound> CSoundPlayer::GetPlaying(size uiIndex) { return maPlaying.Get(uiIndex); }

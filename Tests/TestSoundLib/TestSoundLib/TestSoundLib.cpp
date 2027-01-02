@@ -9,6 +9,7 @@
 
 void TestSoundBank(void);
 void TestSoundPlayer(void);
+void TestMusicPlayer(void);
 
 
 int __cdecl main(void)
@@ -25,6 +26,7 @@ int __cdecl main(void)
 
 	TestSoundBank();
 	TestSoundPlayer();
+	TestMusicPlayer();
 
 	DataIOKill();
 	MemoryKill();

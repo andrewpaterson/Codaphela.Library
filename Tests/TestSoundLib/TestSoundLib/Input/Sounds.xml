@@ -2,8 +2,10 @@
 	<Sound Name="Knock">
 		<Wave>Low.wav</Wave>
 	</Sound>
-	<Sound Name="Engine" Volume="0.5" VolumeVariation="0" Pitch="1.5" PitchVariation="0.25" Kind="Ambience" Priority="-2" Limit="0" GivesWay="Quietest" GapMs="0" Loop="true">
+	<Sound Name="Engine" Volume="0.5" VolumeVariation="0" Pitch="1.5" PitchVariation="0.25" Kind="Ambience" Priority="-2" Limit="0" GivesWay="Quietest" GapMs="0" Loop="true" Music="0.25">
 		<Wave>Low.wav</Wave>
 		<Wave>High.wav</Wave>
 	</Sound>
+	<Song Name="Theme">Basic.xm</Song>
+	<Song Name="Ending" Volume="0.5" Loop="false">Basic.mod</Song>
 </Sounds>

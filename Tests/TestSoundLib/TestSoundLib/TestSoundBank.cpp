@@ -39,6 +39,7 @@ void TestSoundBankRead(void)
 	AssertInt(SGW_Oldest, psSettings->eGivesWay);
 	AssertInt(30, psSettings->uiGapMs);
 	AssertFalse(psSettings->bLoop);
+	AssertDouble(1.0, psSettings->fMusic, 6);
 
 	pEngine = pBank->Find("Engine");
 	AssertSize(2, pEngine->NumSounds());
@@ -54,11 +55,24 @@ void TestSoundBankRead(void)
 	AssertInt(SGW_Quietest, psSettings->eGivesWay);
 	AssertInt(0, psSettings->uiGapMs);
 	AssertTrue(psSettings->bLoop);
+	AssertDouble(0.25, psSettings->fMusic, 6);
 
 	AssertTrue(pBank->Find("Bell").IsNull());
 	AssertFalse(pBank->Add(OTMalloc<CSoundDefinition>("Knock")));
 	AssertTrue(pBank->Add(OTMalloc<CSoundDefinition>("Bell")));
 	AssertTrue(pBank->Find("Bell") == pBank->GetDefinition(2));
+
+	AssertSize(2, pBank->NumSongs());
+	AssertTrue(pBank->FindSong("Theme") == pBank->GetSong(0));
+	AssertString("Theme", pBank->GetSong(0)->GetName());
+	AssertDouble(1.0, pBank->GetSong(0)->GetVolume(), 6);
+	AssertTrue(pBank->GetSong(0)->IsLoop());
+	AssertTrue(pBank->GetSong(0)->MakeVoice(48000)->IsXM());
+	AssertDouble(0.5, pBank->GetSong(1)->GetVolume(), 6);
+	AssertFalse(pBank->GetSong(1)->IsLoop());
+	AssertFalse(pBank->GetSong(1)->MakeVoice(48000)->IsXM());
+	AssertDouble(0.5, pBank->GetSong(1)->MakeVoice(48000)->GetVolume(), 6);
+	AssertTrue(pBank->FindSong("Knock").IsNull());
 }
 
 
@@ -102,6 +116,10 @@ void TestSoundBankBad(void)
 	TestSoundBankBadFile("Twice.xml");
 	TestSoundBankBadFile("Tag.xml");
 	TestSoundBankBadFile("Root.xml");
+	TestSoundBankBadFile("MissingSong.xml");
+	TestSoundBankBadFile("SongKind.xml");
+	TestSoundBankBadFile("SongTwice.xml");
+	TestSoundBankBadFile("SongAttribute.xml");
 
 	pBank = OTMalloc<CSoundBank>();
 	AssertFalse(pBank->Read("Input" _FS_ "Missing.xml"));

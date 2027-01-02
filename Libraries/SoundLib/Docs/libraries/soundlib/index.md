@@ -4,12 +4,17 @@ SoundLib plays a game's sounds.  A game says what happened ("an explosion, here"
 which recording, how loud, and what stops to make room.  The mixing is WindowLib's
 ([Playing Sound](../windowlib/sound.md)), and the sounds and songs are SupportLib's ([Sound](../supportlib/sound.md)).
 
+| Page | Covers |
+|---|---|
+| [Music](music.md) | songs, cross-fades, turning the music down under a sound, and fading groups |
+
 | Class | Is |
 |---|---|
 | [`CSoundDefinition`] | one of the game's sounds: its recordings and how it's played |
-| [`CSoundBank`] | the game's sounds by name, read from an XML file |
+| [`CSoundBank`] | the game's sounds and songs by name, read from an XML file |
 | [`CSoundPlayer`] | plays them, and has the game's groups |
 | [`CPlayingSound`] | one being played, for the game to change |
+| [`CMusicPlayer`] | the player's music |
 
 A game makes one player with its window's mixer, calls [`CSoundPlayer::Update`] each frame with the time since the last,
 and asks for sounds in between:
@@ -50,6 +55,7 @@ The WAVs are found from the file's folder.  With more than one, each play picks 
 | GivesWay | Oldest | at its limit, what stops: Oldest, Quietest, or New, which is then not played |
 | GapMs | 30 | asked for again within this, it's made louder rather than played again |
 | Loop | false | it goes on until it's stopped |
+| Music | 1 | what the music is turned down to while it's heard ([Lowering the music](music.md#lowering-the-music)) |
 
 An attribute or a tag that isn't known is an error, as a misspelt one would otherwise do nothing and not say so.  A
 program can also make a [`CSoundDefinition`] itself and set its [`SSoundSettings`].
@@ -112,4 +118,5 @@ isn't changed by what it sounds like.
 | Test | Covers |
 |---|---|
 | [`TestSoundLib/TestSoundBank.cpp`] | the file, and each thing that can be wrong with it |
+| [`TestSoundLib/TestMusicPlayer.cpp`] | the music and the groups' fades |
 | [`TestSoundLib/TestSoundPlayer.cpp`] | merging, limits, priorities, groups, variation, and playing with no mixer or no device |

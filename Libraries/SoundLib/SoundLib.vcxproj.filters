@@ -21,14 +21,23 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="MusicPlayer.h">
+      <Filter>Source\Playing</Filter>
+    </ClInclude>
     <ClInclude Include="PlayingSound.h">
       <Filter>Source\Playing</Filter>
+    </ClInclude>
+    <ClInclude Include="SongDefinition.h">
+      <Filter>Source\Definitions</Filter>
     </ClInclude>
     <ClInclude Include="SoundBank.h">
       <Filter>Source\Definitions</Filter>
     </ClInclude>
     <ClInclude Include="SoundDefinition.h">
       <Filter>Source\Definitions</Filter>
+    </ClInclude>
+    <ClInclude Include="SoundFade.h">
+      <Filter>Source\Playing</Filter>
     </ClInclude>
     <ClInclude Include="SoundPlayer.h">
       <Filter>Source\Playing</Filter>
@@ -38,14 +47,23 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="MusicPlayer.cpp">
+      <Filter>Source\Playing</Filter>
+    </ClCompile>
     <ClCompile Include="PlayingSound.cpp">
       <Filter>Source\Playing</Filter>
+    </ClCompile>
+    <ClCompile Include="SongDefinition.cpp">
+      <Filter>Source\Definitions</Filter>
     </ClCompile>
     <ClCompile Include="SoundBank.cpp">
       <Filter>Source\Definitions</Filter>
     </ClCompile>
     <ClCompile Include="SoundDefinition.cpp">
       <Filter>Source\Definitions</Filter>
+    </ClCompile>
+    <ClCompile Include="SoundFade.cpp">
+      <Filter>Source\Playing</Filter>
     </ClCompile>
     <ClCompile Include="SoundPlayer.cpp">
       <Filter>Source\Playing</Filter>
@@ -56,6 +74,9 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\soundlib\index.md">
+      <Filter>Docs\libraries\soundlib</Filter>
+    </None>
+    <None Include="Docs\libraries\soundlib\music.md">
       <Filter>Docs\libraries\soundlib</Filter>
     </None>
   </ItemGroup>

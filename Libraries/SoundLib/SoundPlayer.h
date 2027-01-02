@@ -26,14 +26,18 @@ along with Codaphela SoundLib.  If not, see <http://www.gnu.org/licenses/>.
 #include "StandardLib/Pointer.h"
 #include "WindowLib/SoundGroup.h"
 #include "WindowLib/SoundMixer.h"
+#include "MusicPlayer.h"
 #include "PlayingSound.h"
+#include "SoundFade.h"
 
 
 #define SOUND_PLAYER_DEFAULT_LIMIT		32		//How many sounds are heard at once.
 #define SOUND_PLAYER_SILENT_FRAMES		512		//A block when there's no mixer to play them.
+#define SOUND_PLAYER_LOWER_SECONDS		0.1		//How long the music takes to go down under a sound that lowers it.
+#define SOUND_PLAYER_RAISE_SECONDS		0.5		//And to come back up after it.
 
 
-//A game's sounds: what it asks for is played through a window's mixer, and it calls Update each frame with the time
+//A game's sounds and music: what it asks for is played through a window's mixer, and it calls Update each frame with the time
 //since the last.
 //
 //Play is for a sound that's asked for and forgotten.  The same one asked for again within its gap is made part of the
@@ -51,7 +55,12 @@ DESTRUCTABLE(CSoundPlayer);
 protected:
 	Ptr<CSoundMixer>		mpMixer;				//NULL for none.
 	Ptr<CSoundGroup>		mpMaster;
-	Ptr<CSoundGroup>		mapGroups[SK_Count];	//Each in the master.
+	Ptr<CSoundGroup>		mpLowered;				//In the master, with the music in it: turned down under a sound that lowers it.
+	Ptr<CSoundGroup>		mapGroups[SK_Count];	//The others are in the master.
+	CSoundFade				mcMasterFade;
+	CSoundFade				macFades[SK_Count];		//Each group's.
+	CSoundFade				mcLowered;
+	Ptr<CMusicPlayer>		mpMusic;
 	CArray<CPlayingSound>	maPlaying;				//In the order they started.
 	size					muiLimit;
 	CRandom					mcRandom;
@@ -71,6 +80,10 @@ public:
 	Ptr<CPlayingSound>	Start(Ptr<CSoundDefinition> pDefinition, float64 fVolume = 1.0);
 	void				StopAll(void);
 
+	Ptr<CMusicPlayer>	GetMusic(void) const;
+	void				FadeMaster(float64 fTo, float64 fSeconds);
+	void				FadeGroup(ESoundKind eKind, float64 fTo, float64 fSeconds);
+
 	void				SetLimit(size uiLimit);
 	Ptr<CSoundGroup>	GetMaster(void) const;
 	Ptr<CSoundGroup>	GetGroup(ESoundKind eKind) const;
@@ -85,6 +98,8 @@ protected:
 	bool				MakeRoom(CSoundDefinition* pcDefinition);
 	CPlayingSound*		FindToGiveWay(CSoundDefinition* pcDefinition);
 	CPlayingSound*		FindLeast(void);
+	void				UpdateFades(float64 fSeconds);
+	void				LowerMusic(void);
 	void				PlaySilently(float64 fSeconds);
 	void				RemoveFinished(void);
 };

@@ -69,21 +69,28 @@
     <_ProjectFileVersion>10.0.30319.1</_ProjectFileVersion>
   </PropertyGroup>
   <ItemGroup>
+    <ClInclude Include="MusicPlayer.h" />
     <ClInclude Include="PlayingSound.h" />
+    <ClInclude Include="SongDefinition.h" />
     <ClInclude Include="SoundBank.h" />
     <ClInclude Include="SoundDefinition.h" />
+    <ClInclude Include="SoundFade.h" />
     <ClInclude Include="SoundPlayer.h" />
     <ClInclude Include="SoundSettingsReader.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="MusicPlayer.cpp" />
     <ClCompile Include="PlayingSound.cpp" />
+    <ClCompile Include="SongDefinition.cpp" />
     <ClCompile Include="SoundBank.cpp" />
     <ClCompile Include="SoundDefinition.cpp" />
+    <ClCompile Include="SoundFade.cpp" />
     <ClCompile Include="SoundPlayer.cpp" />
     <ClCompile Include="SoundSettingsReader.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Docs\libraries\soundlib\index.md" />
+    <None Include="Docs\libraries\soundlib\music.md" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
