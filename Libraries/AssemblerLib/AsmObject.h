@@ -20,12 +20,13 @@ along with Codaphela AssemblerLib.  If not, see <http://www.gnu.org/licenses/>.
 ** ------------------------------------------------------------------------ **/
 #ifndef __ASM_OBJECT_H__
 #define __ASM_OBJECT_H__
+#include "BaseLib/ArrayUint8.h"
 
 
 //An assembled unit: what a toolchain's assembler writes (CAsmAssembler::AssembleObject) and its linker reads
 //(CAsmLinker::AddObject).  Its sections, symbols and format are the toolchain's (Assembler65Lib's CAsm65Object is the
-//65's); the compiler only names one, empties it to assemble its unit again, and asks whether it defines a symbol.  A
-//library makes the objects it holds (CAsmLibrary::AddObject).
+//65's); the compiler only names one, empties it to assemble its unit again, asks whether it defines a symbol, and keeps
+//its bytes for the next build.  A library makes the objects it holds (CAsmLibrary::AddObject).
 class CAsmObject
 {
 public:
@@ -34,6 +35,9 @@ public:
 
 	virtual const char*	GetName(void) const =0;
 	virtual bool		DefinesSymbol(const char* szName) =0;	//A symbol of that name placed in one of its sections.
+
+	virtual bool		WriteBytes(CArrayUint8* pacDest) =0;			//The object as the toolchain writes one to a file, in place of pacDest's...
+	virtual bool		ReadBytes(void* pvBytes, size uiLength) =0;		//...and read back, into one that is empty (Init).
 };
 
 #endif // __ASM_OBJECT_H__
