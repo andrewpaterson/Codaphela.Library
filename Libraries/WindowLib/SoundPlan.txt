@@ -1,5 +1,5 @@
-Status: in progress 2027-01-02 — steps 1-6 and 8 built
-Next: step 7
+Status: steps 1-9 built and checked 2027-01-02, on the branch sound; not merged
+Next: listen to both games and both emulators, answer the questions at the end, then merge
 
 Game audio for the Codaphela libraries (plan, 2027-01-02)
 =========================================================
@@ -74,6 +74,9 @@ Steps (each with its tests and doc pages)
    better, not the same: explosions and shots may overlap a few deep instead of cutting each other off, with merging
    and a little variation. Its audio tests check the old cut-offs and linear fades, so they're rewritten. This proves
    steps 1-6 but for pan and priority.
+   Built 2027-01-02: each effect is in Data/Sounds/Sounds.xml, up to three deep, and heard from its side of the screen.
+   The pan reaches one side only at half as far again as the screen's edge, so nothing is ever in one ear alone.
+   CIOXAudio went from 300 lines to 150.
 8. Positions: a listener and moving emitters, for flat and 3D games.
    - Distance sets the volume. The pan is how much of the direction lies across the listener, or across the screen in
      a flat game.
@@ -88,6 +91,9 @@ Steps (each with its tests and doc pages)
    there's room or it's a quarter louder than one that's heard, so the nearest few of many engines are. Start therefore
    never refuses a loop.
 9. Melee gets sound: this proves moving emitters, distance and priority in a real game.
+   Built 2027-01-02: CMeleeAudio plays what CMelee says was heard, and keeps a loop going for each engine, beam and
+   seeker. It's heard from as far above the middle of the view as the view is wide, with Doppler. Its ten sounds are
+   made in code (MeleeSoundMaker.cpp), as its ships are.
 
 Later, when a game needs them: streaming long files from disk on a thread of its own (no game has any: the songs are
 XMs, rendered as they play), compressed music with it, and low-pass and reverb on a group for SiberCity's indoors and
@@ -106,16 +112,41 @@ Checks
   float64 one at a time.
 - By ear, by me: clicks, latency, and Into Oblivion X before and after, which should be as good or better.
 
+Results, 2027-01-02:
+- TestWindowLib (30,561 tests), TestSoundLib (321), TestMeleeLib (730) and TestIntoOblivionLib (477) pass as 64-bit
+  Release, and under ASan.  The two libraries' also pass as 32-bit Debug and under TSan, and TestSoundLib as MSVC's
+  Release under Wine.
+- TestSoundVoice passes on the 65C64 and the W65C816.  The rest of TestWindowLib65 wasn't run again, so its new minimums
+  are the old ones and TestSoundVoice's.
+- MSVC builds TestSoundLib, Melee and Into Oblivion X with no warnings, and both emulators build here.
+- The site builds strictly with the sound pages in it, and its checks pass.
+- CPU for each second of sound at 48,000Hz, before step 1 and after: one voice 0.67ms and 0.93ms, 32 voices 13.6ms and
+  14.7ms, 64 voices 27.8ms and 29.6ms, so 3% of a core for 64.
+- Left: everything by ear (both games and both emulators), and waveOut measured on the Windows PC.
+
 
 Left out
 --------
 Surround output, headphone 3D, an editor for sounds, and a mixer for games running on the HCP65 itself.
 
+
 Questions
 ---------
 
-Kept as the steps are built.  Each says what was built meanwhile, so nothing waits for an answer.
+Each says what was built meanwhile, so nothing waits for an answer.
 
-1. Which game does step 9 give sound to, Melee or SiberCity?  Built as Melee: it is small, and its ships and shots suit
-   positions.
-2. Where do Melee's sounds come from?  It has none.
+1. Which game does step 9 give sound to, Melee or SiberCity?
+   Built as Melee: it is small, and its ships and shots suit positions.
+2. Where do Melee's sounds come from?  It had none.
+   Built as sounds made in code out of tones and noise, so there are no files and no licence to settle.  The other way
+   is recordings in a Sounds.xml, as Into Oblivion X has: only MakeMeleeSound would go.
+3. Are a game's effects varied enough, or too much?
+   Built as up to 5% in volume and 3% in pitch each time one is played, which a sound can set for itself.
+4. Should the games run with less delay than 100 ms?
+   Built as 100 ms, as before.  30 ms held on this machine through PipeWire.  waveOut has to be measured on the Windows
+   PC first.
+5. Should a sound far off to one side be in one ear only?
+   Built as no in Into Oblivion X, where the screen's edge keeps some in both, and as yes in the library when a game
+   asks for it.
+6. Is Melee's Doppler wanted?
+   Built as on: a ship going past is heard up to a tone or so higher coming and lower going.
