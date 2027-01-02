@@ -564,6 +564,17 @@ SCPPField* CCPPClass::FindOwnField(int64 lliName)
 
 //////////////////////////////////////////////////////////////////////////
 //
+// The type of the class's direct base of the number.
+//
+//////////////////////////////////////////////////////////////////////////
+SCPP65Type* CCPPClass::BaseType(size uiBase)
+{
+	return macBases.Get(uiBase)->pcClass->mpsType;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
 // The type of the class's field of the number, or of the elements where it
 // is an array, of however many dimensions.
 //

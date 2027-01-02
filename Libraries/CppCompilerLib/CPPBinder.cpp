@@ -2895,7 +2895,7 @@ bool CCPPBinder::CopiesPartsTrivially(CCPPClass* pcClass, bool bAssignment, bool
 	bConst = !bMove && CopiesFromConst(pcClass, bAssignment);
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		psType = pcClass->macBases.Get(i)->pcClass->mpsType;
+		psType = pcClass->BaseType(i);
 		psSource = mpcTypes->Qualified(psType, bConst, false);
 		if ((bAssignment ? PartAssigner(psSource, psType, bMove) : PartCopier(psSource, bMove)) || !CopiesPartsTrivially(psType->pcClass, bAssignment, bMove))
 		{
@@ -2965,9 +2965,6 @@ CCPPFunction* CCPPBinder::PartCopier(SCPP65Type* psSource, bool bMove)
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::CopiesAsBytes(CCPPClass* pcClass, bool bMove)
 {
-	SCPP65Type*	psType;
-	size		i;
-
 	if (!pcClass->IsTriviallyCopyable() || (bMove && MovingInstance(pcClass, false)))
 	{
 		return false;
@@ -2976,9 +2973,25 @@ bool CCPPBinder::CopiesAsBytes(CCPPClass* pcClass, bool bMove)
 	{
 		return true;
 	}
+	return MovesPartsAsBytes(pcClass, false);
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether each base and field of the class, which the compiler's own
+// constructor moves (its operator= does, bAssignment), is moved as its
+// bytes (MovesPartAsBytes).
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::MovesPartsAsBytes(CCPPClass* pcClass, bool bAssignment)
+{
+	SCPP65Type*	psType;
+	size		i;
+
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		if (!CopiesAsBytes(pcClass->macBases.Get(i)->pcClass, true))
+		if (!MovesPartAsBytes(pcClass->BaseType(i), bAssignment))
 		{
 			return false;
 		}
@@ -2986,12 +2999,29 @@ bool CCPPBinder::CopiesAsBytes(CCPPClass* pcClass, bool bMove)
 	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
 	{
 		psType = pcClass->InnermostFieldType(i);
-		if (psType->IsClass() && (psType->bConst ? (MovingInstance(psType->pcClass, true) != NULL) : !CopiesAsBytes(psType->pcClass, true)))
+		if (psType->IsClass() && !MovesPartAsBytes(psType, bAssignment))
 		{
 			return false;
 		}
 	}
 	return true;
+}
+
+
+//////////////////////////////////////////////////////////////////////////
+//
+// Whether a part psPart of a class, a base or a field that is an object, is
+// moved (assigned so, bAssignment) as its bytes: by no template's instance,
+// and a const one, which is copied, by none that takes it.
+//
+//////////////////////////////////////////////////////////////////////////
+bool CCPPBinder::MovesPartAsBytes(SCPP65Type* psPart, bool bAssignment)
+{
+	if (bAssignment)
+	{
+		return !MovingAssignment(psPart->pcClass) && AssignsAsBytes(psPart->pcClass, true);
+	}
+	return psPart->bConst ? !MovingInstance(psPart->pcClass, true) : CopiesAsBytes(psPart->pcClass, true);
 }
 
 
@@ -3061,10 +3091,6 @@ CCPPFunction* CCPPBinder::PartAssigner(SCPP65Type* psSource, SCPP65Type* psObjec
 //////////////////////////////////////////////////////////////////////////
 bool CCPPBinder::AssignsAsBytes(CCPPClass* pcClass, bool bMove)
 {
-	CCPPClass*	pcPart;
-	SCPP65Type*	psType;
-	size		i;
-
 	if (!pcClass->IsTriviallyAssignable() || pcClass->HasVtable())
 	{
 		return false;
@@ -3073,23 +3099,7 @@ bool CCPPBinder::AssignsAsBytes(CCPPClass* pcClass, bool bMove)
 	{
 		return true;
 	}
-	for (i = 0; i < pcClass->macBases.NumElements(); i++)
-	{
-		pcPart = pcClass->macBases.Get(i)->pcClass;
-		if (MovingAssignment(pcPart) || !AssignsAsBytes(pcPart, true))
-		{
-			return false;
-		}
-	}
-	for (i = 0; !pcClass->mbUnion && (i < pcClass->macFields.NumElements()); i++)
-	{
-		psType = pcClass->InnermostFieldType(i);
-		if (psType->IsClass() && (MovingAssignment(psType->pcClass) || !AssignsAsBytes(psType->pcClass, true)))
-		{
-			return false;
-		}
-	}
-	return true;
+	return MovesPartsAsBytes(pcClass, true);
 }
 
 
@@ -3168,7 +3178,7 @@ bool CCPPBinder::CopiesParts(CCPPClass* pcClass, bool bAssignment, bool bRvalue)
 	pcTypes = mpcUnit->GetTypes();
 	for (i = 0; i < pcClass->macBases.NumElements(); i++)
 	{
-		psType = pcClass->macBases.Get(i)->pcClass->mpsType;
+		psType = pcClass->BaseType(i);
 		if (!CopiesPart(pcTypes->Qualified(psType, bConst, false), psType, pcClass, true, bAssignment, bRvalue))
 		{
 			return false;

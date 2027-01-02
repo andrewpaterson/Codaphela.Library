@@ -260,6 +260,8 @@ public:
 	SCPP65Type*		FieldSource(CCPPClass* pcClass, size uiField, bool bConst);
 	CCPPFunction*	PartCopier(SCPP65Type* psSource, bool bMove);
 	bool			CopiesAsBytes(CCPPClass* pcClass, bool bMove);
+	bool			MovesPartsAsBytes(CCPPClass* pcClass, bool bAssignment);
+	bool			MovesPartAsBytes(SCPP65Type* psPart, bool bAssignment);
 	CCPPFunction*	MovingAssignment(CCPPClass* pcClass);
 	CCPPFunction*	PartAssigner(SCPP65Type* psSource, SCPP65Type* psObject, bool bMove);
 	bool			AssignsAsBytes(CCPPClass* pcClass, bool bMove);
