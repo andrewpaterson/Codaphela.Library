@@ -59,7 +59,7 @@ struct SSoundSettings
 	float64			fPitchVariation;	//And its pitch.
 	ESoundKind		eKind;
 	int32			iPriority;			//The more, the later it gives way to other sounds.
-	size			uiLimit;			//How many of it play at once: 0 for any number.
+	uint32			uiLimit;			//How many of it play at once: 0 for any number.
 	ESoundGivesWay	eGivesWay;
 	uint32			uiGapMs;			//Played again within this, it's made louder rather than played over itself.
 	bool			bLoop;

@@ -109,21 +109,6 @@ void CSoundSettingsReader::Read(const char* szAttribute, uint32* puiValue)
 //
 //
 //////////////////////////////////////////////////////////////////////////
-void CSoundSettingsReader::Read(const char* szAttribute, size* puiValue)
-{
-	int32	iValue;
-
-	if (ReadWhole(szAttribute, 0, &iValue))
-	{
-		*puiValue = (size)iValue;
-	}
-}
-
-
-//////////////////////////////////////////////////////////////////////////
-//
-//
-//////////////////////////////////////////////////////////////////////////
 void CSoundSettingsReader::Read(const char* szAttribute, bool* pbValue)
 {
 	if (Has(szAttribute) && !mpcTag->GetBoolAttribute(szAttribute, pbValue))

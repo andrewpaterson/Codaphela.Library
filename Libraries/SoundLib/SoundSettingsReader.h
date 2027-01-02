@@ -44,7 +44,6 @@ public:
 	void			Read(const char* szAttribute, float64* pfValue, float64 fMin, float64 fMax);
 	void			Read(const char* szAttribute, int32* piValue);
 	void			Read(const char* szAttribute, uint32* puiValue);
-	void			Read(const char* szAttribute, size* puiValue);
 	void			Read(const char* szAttribute, bool* pbValue);
 	void			ReadKind(const char* szAttribute, ESoundKind* peKind);
 	void			ReadGivesWay(const char* szAttribute, ESoundGivesWay* peGivesWay);
