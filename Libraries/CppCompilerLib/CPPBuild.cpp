@@ -971,12 +971,15 @@ bool CCPPBuild::MakeListingDirectory(const char* szListing)
 {
 	CFileUtil	cFileUtil;
 	CChars		szDirectory;
+	CChars		szName;
 	bool		bResult;
 
-	szDirectory.Init(szListing);
-	cFileUtil.RemoveLastFromPath(&szDirectory);
+	szDirectory.Init();
+	szName.Init();
+	cFileUtil.SplitPath(szListing, &szName, &szDirectory);
 	cFileUtil.TouchDir(szDirectory.Text());
 	bResult = szDirectory.Empty() || cFileUtil.IsDirectory(szDirectory.Text());
+	szName.Kill();
 	szDirectory.Kill();
 	return bResult;
 }
