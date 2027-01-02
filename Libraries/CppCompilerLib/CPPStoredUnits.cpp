@@ -373,8 +373,7 @@ void CCPPStoredUnits::ObjectPath(SCPPStoredUnit* psUnit, CChars* pszDest)
 	CFileUtil	cFileUtil;
 	CChars		szFile;
 
-	szFile.Init(psUnit->szName);
-	cFileUtil.RemovePath(&szFile);
+	szFile.Init(FindPathFileName(psUnit->szName.Text()));
 	cFileUtil.RemoveExtension(&szFile);
 	szFile.Append('-')->AppendHex(FNVHash64(psUnit->szName.Text(), psUnit->szName.Length()), 16)->Append('.')->Append(CPP_STORED_UNITS_OBJECT);
 	pszDest->Append(mszDirectory);
